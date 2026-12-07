@@ -160,6 +160,19 @@ candidate that is a real user report against 2.2 is this one.
   any missunderstanding"; most likely a slip for "not because of this mod". A reply
   draft is in `drafts-2.2.1.txt`.
 
+## Nexus comments read 2026-12-07 (2.2.1 is live; drafts given in chat, not posted)
+
+- Bon posted the 2.2.1 sticky (6 Dec 4:45AM) and the reply to Fe1eNinamu24 (4:50AM).
+  The reply to mrnewbieboob from `drafts-2.2.1.txt` (item 5) was **not** posted.
+- **Fe1eNinamu24, 7 Dec 9:50AM:** "so far everything is working properly aside from the
+  lithium in the giant clams". So co-op on 2.2.1 looks fine to them. Clam lithium is the
+  Clamthulu pearl, skipped on purpose; the draft reply offers to look at an optional
+  toggle, no promise.
+- **mrnewbieboob, 6 Dec 12:59PM (unanswered):** graphene "nodes with the 2-3 smaller
+  pieces" that were mined before installing the mod; left and came back after a few
+  minutes, UE4SS updated, still no respawn. Unknown if that was on 2.2.0 or 2.2.1. The
+  draft reply asks which version and where the spots are.
+
 ## Current state: **v2.2.0 LIVE on Nexus** (Tar Trek support), 2026-12-05 10:18
 
 - **Released:** v2.2.0 on [Nexus mods/420](https://www.nexusmods.com/subnautica2/mods/420),
