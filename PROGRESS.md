@@ -160,7 +160,7 @@ candidate that is a real user report against 2.2 is this one.
   any missunderstanding"; most likely a slip for "not because of this mod". A reply
   draft is in `drafts-2.2.1.txt`.
 
-## Nexus comments read 2026-12-07 (2.2.1 is live; drafts given in chat, not posted)
+## Nexus comments read 2026-12-07 (2.2.1 is live; both replies posted by the agent on Bon's request, 7 Dec ~5:42PM)
 
 - Bon posted the 2.2.1 sticky (6 Dec 4:45AM) and the reply to Fe1eNinamu24 (4:50AM).
   The reply to mrnewbieboob from `drafts-2.2.1.txt` (item 5) was **not** posted.
@@ -171,7 +171,7 @@ candidate that is a real user report against 2.2 is this one.
 - **mrnewbieboob, 6 Dec 12:59PM (unanswered):** graphene "nodes with the 2-3 smaller
   pieces" that were mined before installing the mod; left and came back after a few
   minutes, UE4SS updated, still no respawn. Unknown if that was on 2.2.0 or 2.2.1. The
-  draft reply asks which version and where the spots are.
+  reply asks which version and where the spots are. Waiting on their answer.
 
 ## Current state: **v2.2.0 LIVE on Nexus** (Tar Trek support), 2026-12-05 10:18
 
