@@ -11,7 +11,7 @@ Everything is configurable [b]in-game[/b] with [url=https://www.nexusmods.com/su
 [size=4][color=#FF4D6D][b]♥ What's new in 2.2.2[/b][/color][/size]
 [list]
 [*][b]Fixed: Tar Graphene nodes stacked two on one spot.[/b] The game brings these back by itself a couple of minutes after you mine them, and by then the mod had usually respawned them already, so you'd get two nodes in one place. Now the mod takes its own copy away when the game puts one back.[/*]
-[*][b]Scanner Station: respawned spots should show up again.[/b] The station reads the game's own list of resource spots, and a respawned spot stayed marked as mined there. Now the mod puts the spot back on that list as "there". I haven't been able to check it with a real Scanner Station yet, so please tell me if your station shows respawned spots. (Thanks Fe1eNinamu24 for the report!)[/*]
+[*][b]Scanner Station: respawned spots should show up again.[/b] The station reads the game's own list of resource spots, and a respawned spot stayed marked as mined there. Now the mod puts the spot back on that list as "there", which also means a respawned spot now stays there after you save and reload. I haven't been able to check it with a real Scanner Station yet, so please tell me if your station shows respawned spots. (Thanks Fe1eNinamu24 for the report!)[/*]
 [*][b]New: Great Jaw Lithium switch.[/b] The Lithium pearls inside the Great Jaw (the giant clam by the Cicada wreck) can now respawn on your timer too. It is off by default, because the game already brings them back by itself, just slowly. Turn it on in the menu if you farm the clam. (Thanks Fe1eNinamu24 for asking!)[/*]
 [/list]
 
@@ -99,7 +99,7 @@ And everything from 2.0 still holds: deposits, loose pickups and water slugs all
 [size=4][color=#FF4D6D][b]♥ Known Issues[/b][/color][/size]
 [list]
 [*][b]Stay near the spot.[/b] The mod only acts within about 150m of you — that range check is what keeps it light on your framerate. Mine a node and swim off to another biome and it will simply wait: it comes back once you are in range again and the timer has passed.[/*]
-[*][b]Respawned nodes are not written into your save[/b] — they are spawned at runtime. In practice you will not notice: with Refill on load they are back about 15s after you get near the spot.[/*]
+[*][b]Respawned nodes and your save.[/b] Since 2.2.2 a respawned spot is kept in your save as the game's own node. If one ever goes missing after a reload, Refill on load brings it back about 15s after you get near the spot.[/*]
 [*][b]Multiplayer / Co-op[/b]: since 2.1.1 only the host's copy of the mod respawns resources, which fixes the duplicate node that wouldn't break. Reports from co-op games are very welcome, especially if a respawned deposit does not show up for a friend. ♥[/*]
 [*][b]Yield is the game's roll.[/b] A respawned node rolls its own piece count, so it can give more or fewer pieces than the node it replaced.[/*]
 [/list]

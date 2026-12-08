@@ -8,8 +8,9 @@
 - Fixed: a respawned spot stayed marked as mined in the game's own resource record, which
   is what the Scanner Station reads, so the station never showed it again. Respawned
   resources now keep the spot's original identity and the record is set back to "there".
-  Mined again, the game marks it as mined itself. Not checked with a real Scanner Station
-  yet, reports welcome (thanks Fe1eNinamu24 for the report)
+  Mined again, the game marks it as mined itself. Bonus: a respawned spot now stays there
+  after you save and reload. Not checked with a real Scanner Station yet, reports welcome
+  (thanks Fe1eNinamu24 for the report)
 - New: Great Jaw Lithium switch, off by default. Turn it on to have the Lithium pearls inside
   the Great Jaw (the giant clam by the Cicada wreck) respawn on your timer too. The game
   already brings them back by itself, slowly (thanks Fe1eNinamu24 for asking)
