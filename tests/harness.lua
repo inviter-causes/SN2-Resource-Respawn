@@ -255,6 +255,7 @@ package.loaded["UEHelpers"] = {
                 return { ToString = function() return ref and ref.path or "" end }
             end,
             Conv_SoftClassReferenceToString = function(_, ref)
+                if world.convFail then error("soft class read failed") end
                 return { ToString = function() return ref and ref.path or "" end }
             end,
             MakeSoftObjectPath = function(_, p) return { p = p } end,
@@ -1680,6 +1681,10 @@ reset()
 tick(2)                                                -- (one scan every 2 ticks at 120 s)
 CLOCK.t = CLOCK.t + 16
 tick(4)
+check("a spot seen filled this session waits the full respawn time, not the short one",
+      got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns after 16 s")
+CLOCK.t = CLOCK.t + 120
+tick(4)
 check("once the refill is crushed the spot comes back again", got("CurioSpawn") == 1,
       got("CurioSpawn") .. " curio spawns")
 check("with the same derived id", gkey(world.lastCurioSpawn.g) == gkey(ls25.g), gkey(world.lastCurioSpawn.g))
@@ -1718,6 +1723,48 @@ tick(2)
 check("coming back: not on the very first scan", got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns")
 tick(2)
 check("but a scan later", got("CurioSpawn") == 1, got("CurioSpawn") .. " curio spawns")
+
+-- Spawned only with a player close by (60 m): a physics item at the edge of the loaded
+-- area can drop before the ground is there.
+world.dynSave, world.dynActive, world.curios = {}, {}, {}
+world.player = { X = 4000 + 10000, Y = 0, Z = 0 }      -- 100 m from the spot
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(6)
+CLOCK.t = CLOCK.t + 400
+tick(6)
+check("a player 100 m away: queued, not spawned", got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns")
+world.player = { X = 4000 + 3000, Y = 0, Z = 0 }       -- 30 m
+tick(6)
+check("a player within 60 m: spawned", got("CurioSpawn") == 1, got("CurioSpawn") .. " curio spawns")
+world.player = { X = 0, Y = 0, Z = 0 }
+
+-- A proxy with an all-zero id is left alone (it would share one record with every other).
+world.dynSave, world.dynActive, world.curios = {}, {}, {}
+local pxZero = makeProxy(3800, 0, 0, { A = 0, B = 0, C = 0, D = 0 }, false)
+world.proxies = { pxZero }
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(6)
+CLOCK.t = CLOCK.t + 400
+tick(6)
+check("a proxy with an all-zero id is left alone", got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns")
+
+-- A failed read of what a proxy spawns is tried again later, not remembered as "no curio".
+local PG3 = { A = 31, B = 32, C = 33, D = 34 }
+world.proxies = { makeProxy(3600, 0, 0, PG3, false) }
+world.convFail = true
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(6)
+check("while the class can't be read: nothing", got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns")
+world.convFail = nil
+CLOCK.t = CLOCK.t + 400
+tick(6)
+CLOCK.t = CLOCK.t + 400
+tick(6)
+check("once it can be read again, the spot is handled", got("CurioSpawn") == 1, got("CurioSpawn") .. " curio spawns")
+world.proxies = { px1, px2, pxEgg }
 
 -- Co-op client: never.
 world.dynSave, world.dynActive, world.curios = {}, {}, {}

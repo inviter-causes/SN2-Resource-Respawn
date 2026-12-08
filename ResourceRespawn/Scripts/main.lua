@@ -902,8 +902,16 @@ local CURIO_SUB      = "collectorcurio"
 -- 2.1 m apart, so wider would count a neighbour's curio; a refill rolled 0.7-0.8 m while
 -- settling (2026-12-08).
 local CURIO_ON_SPOT2 = 120 * 120
+-- A curio is a physics item: spawned at the edge of the loaded area it can drop before the
+-- ground is there. So it is only brought back with a player this close (resources: 150 m).
+local CURIO_NEAR2    = 6000 * 6000
 local curioPending   = {}          -- proxy id -> { due, nearScans, fails }
 local proxyPaths     = {}          -- proxy id -> class path it spawns ("" = not a curio)
+-- Proxies seen with a curio this session (their own, or our refill). One of these that
+-- then goes empty was emptied in front of the mod (picked up, crushed) and waits the full
+-- respawn time, like any resource. Only a spot never seen filled this session gets Refill
+-- on load's short wait, the same rule the main scan uses with `watched`.
+local curioSeen      = {}        -- proxy id -> true
 
 local function i32(v)
     v = v & 0xFFFFFFFF
@@ -929,23 +937,24 @@ local function curioKnown(m, id)
     return r == true
 end
 
+-- Any error counts as a failed spawn (and so towards giving up), never as a dead pass.
 local function spawnCurio(m, e)
-    local cls = StaticFindObject(e.path)
-    if not validObj(cls) then
-        local okL, c = pcall(LoadAsset, e.path)
-        cls = okL and c or nil
-    end
-    if not validObj(cls) then return false end
-    local rot = try(rawRot, e.px) or { Pitch = 0, Yaw = 0, Roll = 0 }
-    local xf = UEHelpers.GetKismetMathLibrary():MakeTransform(
-        { X = e.x, Y = e.y, Z = e.z }, rot, { X = 1, Y = 1, Z = 1 })
     local ok, act = pcall(function()
+        local cls = StaticFindObject(e.path)
+        if not validObj(cls) then
+            local okL, c = pcall(LoadAsset, e.path)
+            cls = okL and c or nil
+        end
+        if not validObj(cls) then return nil end
+        local rot = try(rawRot, e.px) or { Pitch = 0, Yaw = 0, Roll = 0 }
+        local xf = UEHelpers.GetKismetMathLibrary():MakeTransform(
+            { X = e.x, Y = e.y, Z = e.z }, rot, { X = 1, Y = 1, Z = 1 })
         return m:SpawnActorAndRegisterWithGuid(cls, xf, curioId(e.g))
     end)
     return ok and validObj(act)
 end
 
-local function curioPass(s, now, isNear)
+local function curioPass(s, now, isNear, players)
     local secs = secsFor(CURIO_CLASS)
     if not secs then curioPending = {} return end
     local proxies = FindAllOf("UWEPlaceableProxy")
@@ -958,33 +967,41 @@ local function curioPass(s, now, isNear)
         local loc = try(rawLoc, px)
         if loc and plausible(loc.X, loc.Y, loc.Z) and isNear(loc.X, loc.Y, loc.Z) then
             local g = try(rawProxyGuid, px)
-            if g then
+            -- An all-zero id would make every such proxy share one record and one refill.
+            if g and (g.A ~= 0 or g.B ~= 0 or g.C ~= 0 or g.D ~= 0) then
                 local key = guidKey(g)
                 local path = proxyPaths[key]
                 if path == nil then
                     -- ActorClass is a real soft class pointer, the one kind of property it is
-                    -- safe to hand to Conv_SoftClassReferenceToString.
+                    -- safe to hand to Conv_SoftClassReferenceToString. A failed read is not
+                    -- remembered: it is tried again next scan.
                     local okP, ps = pcall(function()
                         return ksl:Conv_SoftClassReferenceToString(px.ActorClass):ToString()
                     end)
-                    path = (okP and type(ps) == "string" and ps:lower():find(CURIO_SUB, 1, true)) and ps or ""
-                    proxyPaths[key] = path
+                    if okP and type(ps) == "string" then
+                        path = ps:lower():find(CURIO_SUB, 1, true) and ps or ""
+                        proxyPaths[key] = path
+                    end
                 end
-                if path ~= "" then
-                    if try(rawProxyArmed, px) == false then
+                if path and path ~= "" then
+                    local armed = try(rawProxyArmed, px)
+                    if armed == false then
+                        local d2 = nearestD2(players, loc.X, loc.Y, loc.Z)
                         spent[#spent + 1] = { px = px, g = g, key = key, path = path,
-                                              x = loc.X, y = loc.Y, z = loc.Z }
-                    else
+                                              x = loc.X, y = loc.Y, z = loc.Z,
+                                              close = d2 ~= nil and d2 <= CURIO_NEAR2 }
+                    elseif armed == true then
                         curioPending[key] = nil   -- the proxy still hands out its own curio
+                        curioSeen[key] = true
                     end
                 end
             end
         end
     end
-    -- A queued spot nobody is near starts counting its settle scans again, so the scan
+    -- A queued spot nobody is close to starts counting its settle scans again, so the scan
     -- that sees the area stream back in does not fire straight away.
     local nearNow = {}
-    for _, e in ipairs(spent) do nearNow[e.key] = true end
+    for _, e in ipairs(spent) do if e.close then nearNow[e.key] = true end end
     for k, q in pairs(curioPending) do
         if not nearNow[k] then q.nearScans = 0 end
     end
@@ -1011,25 +1028,29 @@ local function curioPass(s, now, isNear)
             -- cannot tell: leave it
         elseif own or known or occupied then
             curioPending[e.key] = nil
+            curioSeen[e.key] = true
         else
             local q = curioPending[e.key]
             if not q then
-                -- The curio was crushed somewhere else (the Resource Crusher sits in your
-                -- base) and earlier, so the spot is treated like one emptied in an earlier
-                -- session: Refill on load's short wait, else the full timer.
+                -- Seen filled earlier this session: emptied in front of the mod, so the full
+                -- respawn time. Never seen filled (crushed in an earlier session, or before
+                -- the switch was on): Refill on load's short wait, like the main scan.
                 local wait = secs
-                if s.refillOnLoad and wait > REFILL_GRACE then wait = REFILL_GRACE end
-                curioPending[e.key] = { due = now + wait, nearScans = 1 }
+                if s.refillOnLoad and not curioSeen[e.key] and wait > REFILL_GRACE then
+                    wait = REFILL_GRACE
+                end
+                curioPending[e.key] = { due = now + wait, nearScans = e.close and 1 or 0 }
                 if cfg.Verbose then
                     log(string.format("queued Collector Curio at (%.0f, %.0f, %.0f) — back in %ss",
                         e.x, e.y, e.z, tostring(wait)))
                 end
-            else
+            elseif e.close then
                 q.nearScans = (q.nearScans or 0) + 1
                 if now >= q.due and q.nearScans >= SETTLE_SCANS and budget > 0 then
                     budget = budget - 1
                     if spawnCurio(m, e) then
                         curioPending[e.key] = nil
+                        curioSeen[e.key] = true
                         if cfg.Verbose then
                             log(string.format("brought back a Collector Curio at (%.0f, %.0f, %.0f)",
                                 e.x, e.y, e.z))
@@ -1074,7 +1095,7 @@ local function tick()
         if not clientMode then
             clientMode = true
             snapshot, pending, watched, dyingSeen, cells, ours = {}, {}, {}, {}, {}, {}
-            curioPending = {}
+            curioPending, curioSeen = {}, {}
             log("joined a co-op game as a client: respawns are handled by the host's copy of the mod")
         end
         return
@@ -1244,7 +1265,23 @@ local function tick()
         -- ~21 ms a scan (2026-12-08). The position is still read live below, and a node
         -- that is no longer where its record says (an address the engine handed to another
         -- actor) has everything read again.
+        -- Position first: it decides whether the cached facts still belong to this actor.
+        local loc = try(rawLoc, a)
+        if not loc or not plausible(loc.X, loc.Y, loc.Z) then return end
         local info = at.info
+        if info then
+            local dx, dy, dz = loc.X - info.x, loc.Y - info.y, loc.Z - info.z
+            if dx * dx + dy * dy + dz * dz > SAME_SPOT2 then
+                -- Not where its record says: another actor got this address. Forget the
+                -- record, cached position included (the range check reads that one).
+                info, at.info = nil, nil
+                at.x, at.y, at.z, at.t = loc.X, loc.Y, loc.Z, now
+            elseif dx ~= 0 or dy ~= 0 or dz ~= 0 then
+                -- Nudged a little: same actor, but keep the record on its live position so
+                -- a respawn lands exactly there (and gets the same spot key).
+                info.x, info.y, info.z = loc.X, loc.Y, loc.Z
+            end
+        end
         local name = info and info.cn or className(a)
         if name == "" then return end
 
@@ -1254,17 +1291,6 @@ local function tick()
         end
 
         if not secsFor(name) then return end
-
-        local loc = try(rawLoc, a)
-        if not loc or not plausible(loc.X, loc.Y, loc.Z) then return end
-        if info then
-            local dx, dy, dz = loc.X - info.x, loc.Y - info.y, loc.Z - info.z
-            if dx * dx + dy * dy + dz * dz > SAME_SPOT2 then
-                info, at.info = nil, nil
-                name = className(a)
-                if name == "" or not secsFor(name) then return end
-            end
-        end
 
         local key = spotKey(name, loc.X, loc.Y, loc.Z)
 
@@ -1618,7 +1644,7 @@ local function tick()
     end
 
     -- 5. Collector Curios (own switch, off by default).
-    local okC, errC = pcall(curioPass, s, now, isNear)
+    local okC, errC = pcall(curioPass, s, now, isNear, players)
     if not okC and cfg.Verbose then log("curio pass failed: " .. tostring(errC)) end
 
     if prof then

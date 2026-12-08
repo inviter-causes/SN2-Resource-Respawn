@@ -5,8 +5,8 @@ Bon อัปโหลดและโพสต์เอง หรือสั่
 ==============================================================================
 1) อัปโหลดไฟล์ (Files > "Update" ที่ Resource Respawn 2.2.2 > "Archive existing file")
 ==============================================================================
-File:         ResourceRespawn-2.3.0.zip   (อยู่ใน repo root, 30,668 bytes)
-sha256:       ba0a98499c1220976f79c6c57b5898b86fee89ad111f98e8972b0061de7c4874
+File:         ResourceRespawn-2.3.0.zip   (อยู่ใน repo root, 31,258 bytes)
+sha256:       98f72914d6a17e17c9d32a06bf4a560cea23365fa4d806e359af6c1807f5f688
 Display name: Resource Respawn 2.3.0
 File version: 2.3.0
 Category:     Main, แทน "Resource Respawn 2.2.2"
@@ -21,7 +21,7 @@ Fixes a stutter when several resources come back at once, makes every scan light
 ==============================================================================
 Fixed: a stutter when several resources came back at once. 2.2.2 looked through the game's whole list of resource spots (thousands of entries) to find the one it needed, up to three times for every respawn. It now goes straight to that one entry (thanks Fe1eNinamu24 for the report)
 Faster scans: each scan used to re-read things that never change about a resource (its class, rotation and size) for every resource within reach. They are read once now, so a scan near the lifepod went from about 21 ms to about 8 ms
-New: Collector Curio switch, off by default. Curios the game places at fixed spots (the Collector nest in the Tar Lake, around the Wet Pits) come back on their spot after you crush one. The new curio is a normal game item and is saved with your game. A curio that only rolled away or that you towed off is not counted as gone, so a spot never gets a second one. Curios lying loose elsewhere on the map are not covered yet (thanks Fe1eNinamu24 for asking)
+New: Collector Curio switch, off by default. Curios the game places at fixed spots (the Collector nest in the Tar Lake, around the Wet Pits) come back on their spot after you crush one, on your respawn timer, once you are within about 60 m. A spot emptied before you turned the switch on comes back like Refill on load, about 15 s after you get close. The new curio is a normal game item and is saved with your game. A curio that only rolled away or that you towed off is not counted as gone, so a spot never gets a second one. Curios lying loose elsewhere on the map are not covered yet (thanks Fe1eNinamu24 for asking)
 
 ==============================================================================
 3) หน้า Description

@@ -28,7 +28,8 @@ session before using the game, because it shares the folder.
 **Getting into a save (2026-12-08):** `LoadLocalGame` opens the wrong world, so use the menu:
 Play Single Player > the save tile > Continue. Hover before each click. After a crash the
 game recompiles shaders for ~2 minutes ("Loading Shaders... N" top left, counting down) and
-Continue ignores clicks until then; once done, a double-click on Continue worked. Saves
+Continue ignores clicks until then; once done, a double-click on Continue worked. The
+title screen ("Continue" with the Steam name) sometimes ignores clicks: press Space. Saves
 from before Tar Trek show "Upgrade Save" instead of Load (it rewrites the save: don't, on
 Bon's saves). If TourBox Console or Razer take focus, run `tools/rrlab/fg.ps1` first.
 

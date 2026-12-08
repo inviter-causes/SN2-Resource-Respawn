@@ -11,10 +11,12 @@
   scan near the lifepod went from about 21 ms to about 8 ms
 - New: Collector Curio switch, off by default. Curios the game places at fixed spots (the
   Collector nest in the Tar Lake, around the Wet Pits) come back on their spot after you
-  crush one. The new curio is a normal game item and is saved with your game. A curio that
-  only rolled away or that you towed off is not counted as gone, so a spot never gets a
-  second one. Curios lying loose elsewhere on the map are not covered yet (thanks
-  Fe1eNinamu24 for asking)
+  crush one, on your respawn timer, once you are within about 60 m. A spot emptied before
+  you turned the switch on comes back like Refill on load, about 15 s after you get close.
+  The new curio is a normal game item and is saved with your game. A curio that only
+  rolled away or that you towed off is not counted as gone, so a spot never gets a second
+  one. Curios lying loose elsewhere on the map are not covered yet (thanks Fe1eNinamu24
+  for asking)
 
 ## 2.2.2
 

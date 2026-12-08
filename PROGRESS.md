@@ -2,6 +2,34 @@
 
 Last updated: 2026-12-08
 
+## 2.3.0 second pass (Bon: "check speed again, get rid of every bug you can"), 2026-12-08
+
+- **Independent review** (a fresh agent, given the diff and the measured facts, not my
+  conclusions): no real bugs; 9 risks. Fixed: (1) curio wait ignored the respawn slider
+  (every refill took Refill on load's 15 s) -> `curioSeen`: a proxy seen filled this
+  session waits the full timer, only never-seen spots get the 15 s; (2) one failed class
+  read cached the proxy as "not a curio" for the session -> only a successful read is
+  cached; (3) all-zero proxy ids are skipped; (4) `spawnCurio` fully inside pcall, so an
+  error counts as a failed spawn; (5) curios spawn only with a player within 60 m (physics
+  item, ground must be loaded); queueing still at 150 m; (6) the scan checks position
+  before class, and a moved node's cached position is updated. Also mine: a node nudged
+  < 10 cm keeps its cached record on the live position (same key, exact respawn spot).
+  Not changed: (7) recycled address at the same spot with another class (not seen in
+  practice), (8) curio queue across save loads (conditions re-checked, same as `pending`).
+- **(9) checked in game:** curios have an item type (`DA_CollectorCurio_ItemType`) but
+  `CanPickUpActor` is false and `PickupActor` does nothing: no inventory duplication route.
+- **Speed, measured in game (Dev.Profile):** steady scan 8 ms at the lifepod (1021 nodes),
+  2-3 ms at the Wet Pits (414); entering a new area peaks at 8 ms (14 ms on the very first
+  load, 1021 nodes cold); 9 nodes broken at once -> 3 a scan, 4 ms each; 30 loose
+  titanium picked up at once -> 6 ms; the curio pass ~1 ms. The node count rising by the
+  number of destroyed husks is the engine's own cleanup lag (back to normal a few scans
+  later; no doubles, `p_dupes` / `p_ghosts`).
+- **Verified after the fixes, in game:** destroying a curio RR had seen filled -> "back in
+  60s" with the timer at 60 (Bon's saved settings changed for the test, then restored);
+  one curio per spot; no errors in UE4SS.log.
+- **Tests:** 173 OK. Zip rebuilt: 31,258 bytes, sha256 98f72914...
+- **Trap:** the title screen now wants Space (clicks are ignored); double-click Continue.
+
 ## 2.3.0 READY, NOT RELEASED (2026-12-08). Kit: `drafts-2.3.0.txt`
 
 - **Why:** Fe1eNinamu24 (8 Dec 10:32AM, on 2.2.2): "a performance lag every time the timer
@@ -54,8 +82,8 @@ Last updated: 2026-12-08
   reload of a refilled curio (only area unload/reload), co-op. Loose level-placed curios
   (`BP_CollectorCurio_C_UAID_...`, 5 seen 760-1110 m from the nest) are not covered: their
   home spot is not known to the game at runtime.
-- **Tests:** 167 OK (sections 24 scan cost + 25 curio; mocks for Contains/Find, proxies,
-  curios, dynamic items manager).
+- **Tests:** 167 OK at first, 173 after the second pass (sections 24 scan cost + 25 curio;
+  mocks for Contains/Find, proxies, curios, dynamic items manager).
 - **Traps found this session:** reading `UWEPlaceableProxy:GetSpawnedActor().SpawnedActor`
   after its item was destroyed = access violation, game crashed 12:33 (RRLab script, not
   RR; save untouched). After a crash the game recompiles shaders ~2 min and Continue

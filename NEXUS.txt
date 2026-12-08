@@ -12,7 +12,7 @@ Everything is configurable [b]in-game[/b] with [url=https://www.nexusmods.com/su
 [list]
 [*][b]Fixed: a stutter when several resources came back at once.[/b] Since 2.2.2 the mod looked through the game's whole list of resource spots, thousands of them, every time something respawned. Now it goes straight to the one it needs. (Thanks Fe1eNinamu24 for the report!)[/*]
 [*][b]Smoother scans.[/b] Each scan used to re-read things that never change about a resource, for every resource within reach. Now they are read once, and a scan near the lifepod takes about a third of the time it did.[/*]
-[*][b]New: Collector Curio switch.[/b] Curios the game places at fixed spots, like the Collector nest in the Tar Lake and around the Wet Pits, come back on their spot after you crush one. The new curio is a normal game item, saved with your game. A curio that only rolled away or that you towed off doesn't count as gone, so you never get a second one on the same spot. Off by default. Curios lying loose elsewhere on the map aren't covered yet. (Thanks Fe1eNinamu24 for asking!)[/*]
+[*][b]New: Collector Curio switch.[/b] Curios the game places at fixed spots, like the Collector nest in the Tar Lake and around the Wet Pits, come back on their spot after you crush one, on your respawn timer, once you're within about 60 m. The new curio is a normal game item, saved with your game. A curio that only rolled away or that you towed off doesn't count as gone, so you never get a second one on the same spot. Off by default. Curios lying loose elsewhere on the map aren't covered yet. (Thanks Fe1eNinamu24 for asking!)[/*]
 [*][b]Scanner Station:[/b] Fe1eNinamu24 confirmed that respawned spots show up on the station again since 2.2.2. Thanks for checking![/*]
 [/list]
 
