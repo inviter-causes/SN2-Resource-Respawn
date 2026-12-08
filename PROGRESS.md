@@ -8,8 +8,10 @@ Last updated: 2026-12-09 (curio + real Resource Crusher test)
   Nexus file are the same build (zip 31,258 bytes, sha256 98f72914...).
 - **Nexus:** Fe1eNinamu24 (8 Dec 2:44PM) tried 2.3.0: asked where the "Wet Pits" are and
   said crushed curios only came back on a reload. Tested 9 Dec (below): not an RR bug, they
-  were loose curios, which the game itself restores on reload. Reply drafted, NOT posted
-  yet (Bon's call). Waiting on mrnewbieboob (Tar Graphene). Bogdanmed1993 closed.
+  were loose curios, which the game itself restores on reload. **Bon (9 Dec): don't reply
+  yet**, wait in case they report more bugs, then answer everything in one go (draft in the
+  9 Dec section below; add to it). Waiting on mrnewbieboob (Tar Graphene). Bogdanmed1993
+  closed.
 - **Open, not verified:** curio in co-op. (Real Resource Crusher and a manual save + reload
   of refilled curios: verified 2026-12-09.) Loose level-placed curios
   (`BP_CollectorCurio_C_UAID_...`) are not covered by design (no home spot at runtime).
@@ -55,6 +57,17 @@ Last updated: 2026-12-09 (curio + real Resource Crusher test)
   the menu/NEXUS text should not use it next time something ships.
 - **Traps:** calling SN2ResourceCrusher functions from Lua crashed the game (00:32; save
   untouched). Screenshots blacked out by hidden launcher windows (see tools/rrlab/README).
+- **Reply draft (held on Bon's word, post later together with anything new):**
+  > Sorry, "Wet Pits" is just the game's internal name, you never see it on screen. It's
+  > the Tar Graphene area in the Tar Delta, about a km from the Collector nest, and there
+  > are 4 curios around there. And yeah, only the ones the game puts at fixed spots (3 at
+  > the nest, 4 at the Wet Pits) are covered, the loose ones aren't.
+  >
+  > I tried it in game with a real crusher. The ones you saw come back on reload were
+  > probably loose ones. The game puts those back by itself when you load a save, so that
+  > part is a normal game thing, not the mod. The nest ones come back on their own after
+  > the timer while you're nearby (within about 60 m of the spot), no reload needed. The
+  > Wet Pits ones sit on a slope though, so a new one can roll downhill a bit.
 - **Possible follow-up (not asked):** loose curios could come back without a reload; the
   game already restores them, so RR would only make it sooner. Bon decides.
 
