@@ -113,7 +113,9 @@ Last updated: 2026-12-08
   (nothing on the spot 1 min later, no error or spawn failure in the log). Cause unknown:
   nothing was logged. Only lead: RR had been hot-reloaded at 08:42 and the deposit had
   been blasted (without effect) by the agent several times before. Worth one more real
-  break with Verbose on to see if it repeats.
+  break with Verbose on to see if it repeats. **Third real break (08:52, the respawned
+  deposit 2, Verbose on):** seen breaking -> queued -> respawned 5 s later -> standing.
+  The failure did not repeat; 2 of 3 real breaks logged and fine, the one miss unlogged.
 - **Game state:** RR 2.2.2 with the switch (= repo, except Verbose on and Trace "troilite" in
   the game copy of config.lua), saved menu: timer 5 s and
   `GreatJawLithium = true` (left on so Bon can see it), icon change in memory until the
