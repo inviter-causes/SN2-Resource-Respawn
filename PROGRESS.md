@@ -193,6 +193,23 @@ Last updated: 2026-12-08
   despawned by itself (hook `HandleDynamicItemDespawned`)? Physics moves them, so "same
   spot" needs metres of tolerance. Lab scripts `p_curio.lua`, `p_funcs.lua`, `p_dbank.lua`
   are in the game's RRLab folder only.
+- **Curio cause, investigated 09:46-09:53 (Bon: "find the cause first"):**
+  - Hooked `BP_CollectorCurio_C:HandleDynamicItemDespawned / Destroyed / PreSpawn /
+    PostSpawn` (`p_curhook.lua`). Moved one nest curio ~115 m (`p_curmove.lua`).
+  - Near it for 1 min: nothing. Went 940 m away (Wet Pits): every curio got
+    `HandleDynamicItemDespawned` (area unload, saved). Back at the nest: all three
+    `PreSpawn` + `PostSpawn` at their saved positions, the moved one included (it then fell
+    ~16 m to the seabed: I had put it mid-water). **Leaving and coming back loses nothing.**
+  - Two kinds of curio: level-placed ones (`BP_CollectorCurio_C_UAID_...`, found 4 at
+    760-990 m, fixed map spots) and runtime ones (`..._2147...`): the three at the Collector
+    nest are runtime ones, i.e. curios moved there from somewhere.
+  - The Collector has `Blueprints/AI/Agents/CollectorLeviathan/Behaviors/Scorpius/
+    BT_LeviathanObjectGrabAndRelease` (plus nest behaviours). **Most likely cause of
+    Fe1eNinamu24's vanished curios: the Collector leviathan grabbed them and took them to its
+    nest** (Tar Lake, ~(-192700, 321100, -64100)). Not seen happening; inferred.
+  - **Recommendation given to Bon: no respawn feature for now.** Tell Fe1eNinamu24 to check
+    the Collector nest; build something only if they still want it, then most likely
+    "curios a Collector carried off go back where you left them", as a switch, off by default.
 - **Game crashed 09:07** (`EXCEPTION_ACCESS_VIOLATION reading 0x70`, crash folder
   `UECC-Windows-35BC1429...`): caused by the agent's lab script `p_cls2.lua`, which read
   EVERY property of a data asset (`DA_ScannerStation_LongRange_ConstructData`) through
