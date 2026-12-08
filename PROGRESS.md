@@ -2,6 +2,19 @@
 
 Last updated: 2026-12-08
 
+## 2.3.0 LIVE on Nexus (2026-12-08). Tag `v2.3.0`
+
+- **Upload (8 Dec, afternoon):** agent filled every form, Bon pressed each Save/Submit:
+  file "Resource Respawn 2.3.0" updates 2.2.2 (archived), Main + Primary, description +
+  3 changelog lines; mod version set by hand on the General step (the form's own "update
+  mod version" box was left unticked after last time's 403); description = NEXUS.txt;
+  2.3.0 line on top of the sticky post; reply to Fe1eNinamu24 (lag fix, curio switch,
+  apology for the wrong "Collector carried them off" explanation). Checked on the live
+  page: Version 2.3.0, sticky line, reply.
+- Bogdanmed1993 answered (8 Dec 12:12PM): "Yeah, thanks, now everything works" (Axum).
+- **Still open:** a real Resource Crusher, a manual save + reload of a refilled curio,
+  co-op; loose level-placed curios not covered. Waiting on Fe1eNinamu24 and mrnewbieboob.
+
 ## 2.3.0 second pass (Bon: "check speed again, get rid of every bug you can"), 2026-12-08
 
 - **Independent review** (a fresh agent, given the diff and the measured facts, not my
@@ -30,7 +43,7 @@ Last updated: 2026-12-08
 - **Tests:** 173 OK. Zip rebuilt: 31,258 bytes, sha256 98f72914...
 - **Trap:** the title screen now wants Space (clicks are ignored); double-click Continue.
 
-## 2.3.0 READY, NOT RELEASED (2026-12-08). Kit: `drafts-2.3.0.txt`
+## 2.3.0 build notes (2026-12-08)
 
 - **Why:** Fe1eNinamu24 (8 Dec 10:32AM, on 2.2.2): "a performance lag every time the timer
   is checked", and curios should come back after being crushed. Bon (12:0x): open the game,
