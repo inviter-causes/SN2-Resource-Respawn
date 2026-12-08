@@ -161,6 +161,10 @@ Last updated: 2026-12-08
 - **Bon's twin break itself:** all three deposits of the cluster at A/B (-288114 / -288174 /
   -288026) broke in one blast and all three were queued and respawned at their own spots
   (the 2.2.1 twin fix works with a real break).
+- **Bon's real Great Jaw pearl break (09:36, original Sonic Resonator, switch on, fixed
+  code):** seen breaking -> queued -> respawned 5 s later at its spot with the ORIGINAL id
+  (0179FB19), standing, record reset, one pearl on the spot. The Great Jaw Lithium switch
+  works with a real break. All of item 11 done.
 - The icon change was in memory only, so it was gone after the reload (Bon's screenshot of
   white boxes again); the mod has no icon change.
 - **Collector Curio (SUB-5215): researched, NOT built (needs Bon's call).** Found 3 at
