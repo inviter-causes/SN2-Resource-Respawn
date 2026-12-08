@@ -351,6 +351,44 @@ local function rawFullName(a)  return a:GetClass():GetFullName() end
 local function rawGathered(a)  return a.bHasBeenGathered end
 local function rawDestroyed(a) return a.bActorIsBeingDestroyed end
 local function rawValid(a)     return a:IsValid() end
+local function rawRid(a)
+    local g = a.ResourceId
+    return { A = g.A, B = g.B, C = g.C, D = g.D }
+end
+
+-- A ResourceId worth acting on: four numbers, not all zero (one Great Jaw pearl has 0).
+local function usableRid(r)
+    return type(r) == "table" and type(r.A) == "number"
+       and (r.A ~= 0 or r.B ~= 0 or r.C ~= 0 or r.D ~= 0)
+end
+
+-- The game keeps its own record of every resource spot: UWEWorldPopSubsystem.
+-- ResourceInstanceGatherStates, ResourceId -> 0 standing / 1 gathered. The Scanner Station
+-- builds its list of points from that record, not from the actors in the world, and it
+-- goes into the save. Up to 2.2.1 a respawned spot stayed "gathered" there for good: the
+-- replacement came with a brand-new id (seen in game 2026-12-08), so the station never
+-- showed the spot again (Fe1eNinamu24, 2026-11-05). The replacement now carries the
+-- original id, and this sets the record for that id back to standing. Mining the
+-- replacement then marks it gathered again through the game's own path (also seen in
+-- game). The subsystem is looked up fresh each time and never kept between scans.
+local function markStanding(rid)
+    if not usableRid(rid) then return false end
+    local okS, s = pcall(function() return FindFirstOf("UWEWorldPopSubsystem") end)
+    if not okS or not s then return false end
+    local hit = false
+    pcall(function()
+        s.ResourceInstanceGatherStates:ForEach(function(k, v)
+            if hit then return true end
+            local g = k:get()
+            if g.A == rid.A and g.B == rid.B and g.C == rid.C and g.D == rid.D then
+                v:set(0)
+                hit = true
+                return true
+            end
+        end)
+    end)
+    return hit
+end
 
 -- pcall that yields nil on failure rather than the error message, so callers can treat a
 -- failed read the same as an absent value.
@@ -549,9 +587,13 @@ end
 local function rawFlushNet(a) a:FlushNetDormancy() end
 local function rawForceNet(a) a:ForceNetUpdate() end
 
+-- 2.2.2: the piece keeps its id and the game's record for it goes back to standing (see
+-- markStanding), so the Scanner Station and the save see it too. Only when that record
+-- cannot be reached does it fall back to the old fresh random id, which is what kept a
+-- re-streamed piece from coming back gathered before.
 local function bringBack(a)
     pcall(rawFlushNet, a)
-    newGuid(a)
+    if not markStanding(try(rawRid, a)) then newGuid(a) end
     pcall(function() a.bHasBeenGathered = false end)
     pcall(function() a:OnRep_HasBeenGathered() end)
     local okFlush = pcall(rawFlushNet, a)
@@ -616,6 +658,14 @@ local function spawnReplacement(e)
         if (okV and isValid == false) or (okA and addr == 0) then
             error("deferred spawn returned an invalid object")
         end
+        -- The original spot's id, set before the actor finishes spawning so the game files
+        -- it under that spot and not under a fresh one (see markStanding).
+        if usableRid(e.rid) then
+            pcall(function()
+                local g = a.ResourceId
+                g.A, g.B, g.C, g.D = e.rid.A, e.rid.B, e.rid.C, e.rid.D
+            end)
+        end
         gs:FinishSpawningActor(a, xform, 0)
         spawned = a
     end)
@@ -635,7 +685,7 @@ local function spawnReplacement(e)
     -- top of it. We know exactly where we put it, so say so.
     local newAddr = try(rawAddr, spawned)
     if type(newAddr) == "number" and newAddr ~= 0 then
-        locCache[newAddr] = { x = e.x, y = e.y, z = e.z, t = os.time() }
+        locCache[newAddr] = { x = e.x, y = e.y, z = e.z, t = os.time(), rid = e.rid }
         ours[newAddr] = { cn = e.cn, x = e.x, y = e.y, z = e.z }
         if traceSub then spawnWatch[newAddr] = { cn = e.cn, scan = ticks } end
     end
@@ -643,6 +693,10 @@ local function spawnReplacement(e)
     if cfg.Verbose then
         log(string.format("respawned %s at (%.0f, %.0f, %.0f) new addr=%s",
             e.cn, e.x, e.y, e.z, tostring(newAddr)))
+    end
+    local marked = markStanding(e.rid)
+    if cfg.Verbose then
+        log("  game record for that spot set back to standing: " .. tostring(marked))
     end
     return true
 end
@@ -866,7 +920,8 @@ local function tick()
             coldBudget = coldBudget - 1
             local loc = try(rawLoc, a)
             if not loc then return end
-            at = { x = loc.X, y = loc.Y, z = loc.Z, t = now }
+            at = { x = loc.X, y = loc.Y, z = loc.Z, t = now,
+                   rid = try(rawRid, a) }   -- read once per actor, for markStanding
             locCache[addr] = at
         end
         -- Stamped for every node this scan saw, near or far. The pruner below reads it to
@@ -968,6 +1023,7 @@ local function tick()
                 x = loc.X, y = loc.Y, z = loc.Z,
                 pitch = rot.Pitch, yaw = rot.Yaw, roll = rot.Roll,
                 sx = scl and scl.X, sy = scl and scl.Y, sz = scl and scl.Z,
+                rid = at.rid,
                 static = isStaticNode(name),
             }
         end
@@ -1073,7 +1129,7 @@ local function tick()
                     cn = e.cn, clsPath = e.clsPath, static = e.static,
                     x = e.x, y = e.y, z = e.z,
                     pitch = e.pitch, yaw = e.yaw, roll = e.roll,
-                    sx = e.sx, sy = e.sy, sz = e.sz,
+                    sx = e.sx, sy = e.sy, sz = e.sz, rid = e.rid,
                     due = now + secs,
                 }
                 if cfg.Verbose then
@@ -1114,6 +1170,7 @@ local function tick()
                     x = loc.X, y = loc.Y, z = loc.Z,
                     pitch = rot.Pitch, yaw = rot.Yaw, roll = rot.Roll,
                     sx = scl and scl.X, sy = scl and scl.Y, sz = scl and scl.Z,
+                    rid = try(rawRid, a),
                     due = now + secs,
                 }
                 if cfg.Verbose then
@@ -1163,7 +1220,7 @@ local function tick()
                         cn = e.cn, clsPath = e.clsPath, static = e.static,
                         x = e.x, y = e.y, z = e.z,
                         pitch = e.pitch, yaw = e.yaw, roll = e.roll,
-                        sx = e.sx, sy = e.sy, sz = e.sz,
+                        sx = e.sx, sy = e.sy, sz = e.sz, rid = e.rid,
                         due = now + secs,
                     }
                     if cfg.Verbose then
@@ -1243,7 +1300,7 @@ local function tick()
                         cn = e.cn, clsPath = e.clsPath, static = e.static,
                         x = e.x, y = e.y, z = e.z,
                         pitch = e.pitch, yaw = e.yaw, roll = e.roll,
-                        sx = e.sx, sy = e.sy, sz = e.sz,
+                        sx = e.sx, sy = e.sy, sz = e.sz, rid = e.rid,
                     }
                     watched[key] = snapshot[key]
                 else

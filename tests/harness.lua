@@ -105,7 +105,30 @@ FindAllOf = function(cls)
     return out
 end
 
+-- The game's own record of resource spots (UWEWorldPopSubsystem.ResourceInstanceGatherStates),
+-- only when a test sets world.gatherStates = { ["A,B,C,D"] = 0/1, ... }.
+local function ridKey(g) return string.format("%d,%d,%d,%d", g.A, g.B, g.C, g.D) end
+local function makeSubsystem()
+    return {
+        ResourceInstanceGatherStates = {
+            ForEach = function(_, fn)
+                bump("GatherForEach")
+                for k, _ in pairs(world.gatherStates) do
+                    local a, b, c, d = k:match("(-?%d+),(-?%d+),(-?%d+),(-?%d+)")
+                    local key = { get = function() return { A = tonumber(a), B = tonumber(b), C = tonumber(c), D = tonumber(d) } end }
+                    local val = { get = function() return world.gatherStates[k] end,
+                                  set = function(_, v) world.gatherStates[k] = v end }
+                    if fn(key, val) == true then return end
+                end
+            end,
+        },
+    }
+end
+
 FindFirstOf = function(cls)
+    if cls == "UWEWorldPopSubsystem" then
+        return world.gatherStates and makeSubsystem() or nil
+    end
     if cls ~= "PlayerController" then return nil end
     return { Pawn = { K2_GetActorLocation = function() return world.player end } }
 end
@@ -1270,6 +1293,77 @@ reset()
 tick(2)
 check("a recycled address elsewhere is not mistaken for ours",
       reuse.__alive and twin.__alive and got("Destroy") == 0, got("Destroy") .. " destroyed")
+
+--------------------------------------------------------------------------------
+-- 22. A respawned spot is standing again in the game's own record (Scanner Station)
+--------------------------------------------------------------------------------
+-- Seen in game 2026-12-08: mining marks the spot's ResourceId gathered (1) in the game's
+-- record; up to 2.2.1 the replacement got a new id and the old one stayed gathered, so the
+-- Scanner Station (which reads that record) never showed the spot again.
+section("22. respawned spots are standing again in the game's record")
+
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+local RID = { A = 11, B = -22, C = 33, D = 44 }
+world.gatherStates = { [ridKey(RID)] = 0, ["9,9,9,9"] = 1 }
+local n22 = addNode("BP_ResourceDeposit_Copper", 2400, 0, 0, false)
+n22.ResourceId = { A = RID.A, B = RID.B, C = RID.C, D = RID.D }
+tick(2)
+removeNode(n22)
+world.gatherStates[ridKey(RID)] = 1            -- the game marks the mined spot gathered
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+local r22 = spawned[#spawned]
+check("the replacement carries the original spot's id",
+      r22 and r22.ResourceId.A == RID.A and r22.ResourceId.B == RID.B and r22.ResourceId.D == RID.D,
+      r22 and ridKey(r22.ResourceId) or "nothing spawned")
+check("the game's record for that spot is standing again", world.gatherStates[ridKey(RID)] == 0,
+      tostring(world.gatherStates[ridKey(RID)]))
+check("other spots in the record are left alone", world.gatherStates["9,9,9,9"] == 1,
+      tostring(world.gatherStates["9,9,9,9"]))
+
+-- A loose piece restored in place keeps its id now, and its record is reset too.
+local PID = { A = 55, B = 66, C = 77, D = 88 }
+world.gatherStates[ridKey(PID)] = 0
+local p22 = addNode("BP_WorldPopSpawnedTitanium", 2600, 0, 0, false)
+p22.ResourceId = { A = PID.A, B = PID.B, C = PID.C, D = PID.D }
+tick(2)
+p22.bHasBeenGathered = true
+world.gatherStates[ridKey(PID)] = 1
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+check("a restored piece keeps its id", ridKey(p22.ResourceId) == ridKey(PID), ridKey(p22.ResourceId))
+check("and its record is standing again", world.gatherStates[ridKey(PID)] == 0,
+      tostring(world.gatherStates[ridKey(PID)]))
+
+-- Without the record (another game build, menu, world not ready) it behaves as before:
+-- the piece gets a fresh id so a re-streamed copy cannot come back gathered.
+world.gatherStates = nil
+local q22 = addNode("BP_WorldPopSpawnedTitanium", 2800, 0, 0, false)
+q22.ResourceId = { A = 1, B = 2, C = 3, D = 4 }
+tick(2)
+q22.bHasBeenGathered = true
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+check("no record: the piece is still restored, with a fresh id",
+      q22.bHasBeenGathered == false and ridKey(q22.ResourceId) ~= "1,2,3,4", ridKey(q22.ResourceId))
+
+-- An all-zero id is not looked up at all.
+world.gatherStates = { ["0,0,0,0"] = 1 }
+reset()
+local z22 = addNode("BP_ResourceDeposit_Copper", 3000, 0, 0, false)
+tick(2)
+removeNode(z22)
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+check("an all-zero id is left out of the record", got("GatherForEach") == 0 and world.gatherStates["0,0,0,0"] == 1,
+      got("GatherForEach") .. " lookups")
+world.gatherStates = nil
 
 --------------------------------------------------------------------------------
 section("summary")

@@ -4,20 +4,21 @@ Bon อัปโหลดและโพสต์เอง (agent ไม่อ�
 ==============================================================================
 1) อัปโหลดไฟล์ (Files > Manage > "Update existing file" + "Archive existing file")
 ==============================================================================
-File:         ResourceRespawn-2.2.2.zip   (อยู่ใน repo root, 24,830 bytes)
-sha256:       802ca6778019d0bf7deac2a00edea5fdb2128a98de6ed8beb1a814df6efb64ea
+File:         ResourceRespawn-2.2.2.zip   (อยู่ใน repo root, 25,719 bytes)
+sha256:       567e62ecec375b4498bcb7a74eeea99aa10eed336aa1e0cadb9b55fc838fbc2c
 File name:    Resource Respawn 2.2.2
 File version: 2.2.2          (ช่องนี้ตั้งเวอร์ชันของมอดเป็น 2.2.2 ไปด้วย)
 Category:     Main file, แทน "Resource Respawn 2.2.1"
 Requirement:  เหมือนเดิม (UE4SS - Subnautica 2, min 4.0.0, max Latest)
 File description:
 
-Fixes Tar Graphene nodes ending up stacked two on one spot, and adds a Great Jaw Lithium switch (off by default). Needs UE4SS 4.0.0 on Tar Trek.
+Fixes Tar Graphene nodes stacking two on one spot and respawned spots missing from the Scanner Station, and adds a Great Jaw Lithium switch (off by default). Needs UE4SS 4.0.0 on Tar Trek.
 
 ==============================================================================
 2) Changelog for version 2.2.2 (หนึ่งบรรทัดต่อหนึ่งข้อ)
 ==============================================================================
 Fixed: Tar Graphene nodes could end up stacked two on one spot. The game brings them back by itself a couple of minutes after you mine them, and by then the mod's respawn was already standing there. Now the mod takes its own copy away when the game puts one back
+Fixed: a respawned spot stayed marked as mined in the game's own resource record, which is what the Scanner Station reads, so the station never showed it again. Respawned resources now keep the spot's original identity and the record is set back to "there". Mined again, the game marks it as mined itself. Not checked with a real Scanner Station yet, reports welcome (thanks Fe1eNinamu24 for the report)
 New: Great Jaw Lithium switch, off by default. Turn it on to have the Lithium pearls inside the Great Jaw (the giant clam by the Cicada wreck) respawn on your timer too. The game already brings them back by itself, slowly (thanks Fe1eNinamu24 for asking)
 
 ==============================================================================
@@ -37,3 +38,10 @@ Update: 2.2.2 is out. It fixes Tar Graphene nodes ending up stacked two on one s
 ==============================================================================
 
 2.2.2 is up and has a new Great Jaw Lithium switch for the clam. It's off by default since the game brings those back by itself, just slowly, so turn it on in the menu if you want them on your timer. Let me know how it works for you!
+
+==============================================================================
+6) ตอบใต้คอมเมนต์ Scanner Station ของ Fe1eNinamu24 (5 Nov) หลัง 2.2.2 ขึ้น
+   (ถ้า Bon เช็กกับ Scanner Station จริงแล้วเห็นจุดกลับมา ตัดประโยค "I haven't been able..." ออก)
+==============================================================================
+
+Took a while, sorry! 2.2.2 should fix this. A respawned spot stayed marked as mined in the game's own list, and that list is what the station reads. Now the mod puts the spot back on it. I haven't been able to check it with a real station yet, so let me know if yours shows respawned spots now.

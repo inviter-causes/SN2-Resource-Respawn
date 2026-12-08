@@ -116,6 +116,52 @@ Last updated: 2026-12-08
   break with Verbose on to see if it repeats. **Third real break (08:52, the respawned
   deposit 2, Verbose on):** seen breaking -> queued -> respawned 5 s later -> standing.
   The failure did not repeat; 2 of 3 real breaks logged and fine, the one miss unlogged.
+
+### Later still on 2026-12-08: Scanner Station fix (SUB-4514), Collector Curio research (SUB-5215)
+
+- **Scanner Station (in 2.2.2): the cause, measured in game.** Mining marks the spot's
+  `ResourceId` gathered (1) in `UWEWorldPopSubsystem.ResourceInstanceGatherStates`. RR's
+  replacement got a NEW id (registered as a new entry, 0) and the original stayed 1 for
+  good; the station builds its points from that record (`ResourceBuffer` of
+  `FUWESeededResourceInfo`, each with `ResourceGUID`). **Fix:** the original id is read
+  once per actor (cached in `locCache[addr].rid`), carried in every spot record
+  (`nearIntact`, `pending`, `snapshot`, `watched`), written onto the replacement before
+  `FinishSpawningActor`, and `markStanding(rid)` sets the record back to 0 (walks the
+  TMap with `ForEach`, `v:set(0)`, stops at the hit). `bringBack` (loose pieces) now
+  keeps the id and calls `markStanding`; only if the record cannot be reached does it
+  fall back to the old random `newGuid`. All-zero ids are skipped.
+  - **In game (lifepod Quartz node, real multitool hits):** before 0, mined 1,
+    replacement = new actor with the ORIGINAL id, record 0 ("game record for that spot
+    set back to standing: true" in Verbose). By hand earlier on a Tar Graphene node:
+    mining a replacement that carries the original id sets the record to 1 again, so the
+    cycle is consistent.
+  - **Tests 137** (99 main): section 22, 7 checks (mock subsystem `world.gatherStates`).
+    Switching off the id copy fails 1, switching off `markStanding` fails 3.
+  - **NOT checked:** a real Scanner Station (it is a base-interior piece that needs
+    power; a scripted one is not a fair test), and save/load (the record is saved, so a
+    respawned spot should now also survive a reload as the game's own node; RR's spawned
+    actor is not saved). Changelog and the reply draft say "not checked with a station".
+- **Collector Curio (SUB-5215): researched, NOT built (needs Bon's call).** Found 3 at
+  `TarLake_CollectorNest` (~115 m east of the goto point). Class `BP_CollectorCurio_C` <
+  `BP_BasicReplicatedPhysicsActor_C` < Actor: a big physics ball, no gathered flag, not a
+  world-pop resource; part of the game's dynamic item system (`HandleDynamicItemPreSpawn /
+  PostSpawn / Despawned / Destroyed`). Databank: "A malformed mineral orb created by
+  interactions between the great jaw and the collector leviathan" (so the game makes new
+  ones). No prompt with the multitool or the Resonator: moved around and crushed in the
+  Resource Crusher (`DA_Rock_Curio_CrushableData`). Fe1eNinamu24's vanishing curios fit
+  the game despawning dynamic items. Open questions for Bon before any code: respawn at
+  the spot where a curio was first seen? (a curio towed to base and later crushed would
+  then make the base a farm spot after a reload), or only bring back curios the game
+  despawned by itself (hook `HandleDynamicItemDespawned`)? Physics moves them, so "same
+  spot" needs metres of tolerance. Lab scripts `p_curio.lua`, `p_funcs.lua`, `p_dbank.lua`
+  are in the game's RRLab folder only.
+- **Game crashed 09:07** (`EXCEPTION_ACCESS_VIOLATION reading 0x70`, crash folder
+  `UECC-Windows-35BC1429...`): caused by the agent's lab script `p_cls2.lua`, which read
+  EVERY property of a data asset (`DA_ScannerStation_LongRange_ConstructData`) through
+  `Conv_SoftClassReferenceToString` / `Conv_SoftObjectReferenceToString`. **Trap: never
+  pass arbitrary property values to those; only real soft pointers.** The save was not
+  touched (savegame_12 still 08:28, same as the backup). Next launch needs Bon to press OK
+  on the "did not exit correctly" box.
 - **Game state:** RR 2.2.2 with the switch (= repo, except Verbose on and Trace "troilite" in
   the game copy of config.lua), saved menu: timer 5 s and
   `GreatJawLithium = true` (left on so Bon can see it), icon change in memory until the
