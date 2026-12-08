@@ -25,6 +25,13 @@ session before using the game, because it shares the folder.
   through `UWELobbyGameMode:LoadLocalGame`, skips the Pioneer screen with
   `WBP_CharacterSelectScreen_C:DevSelectCharacterAndCloseScreen`, then waits for a pawn.
 
+**Getting into a save (2026-12-08):** `LoadLocalGame` opens the wrong world, so use the menu:
+Play Single Player > the save tile > Continue. Hover before each click. After a crash the
+game recompiles shaders for ~2 minutes ("Loading Shaders... N" top left, counting down) and
+Continue ignores clicks until then; once done, a double-click on Continue worked. Saves
+from before Tar Trek show "Upgrade Save" instead of Load (it rewrites the save: don't, on
+Bon's saves). If TourBox Console or Razer take focus, run `tools/rrlab/fg.ps1` first.
+
 **Tar Trek (2026-12-05):** `p_pickchar` finds no `WBP_CharacterSelectScreen_C` any more, so
 `boot.sh` stops at the Pioneer screen. Click **Confirm** by hand (computer-use) and go on.
 Don't send other `lab.sh` commands while `boot.sh` is still running, they overwrite each
@@ -85,6 +92,9 @@ by hand.
 
 ## Known crashers (don't)
 
+- `UWEPlaceableProxy:GetSpawnedActor().SpawnedActor` after its item was destroyed: a raw
+  pointer to a freed actor; reading it is an access violation (2026-12-08 12:33). Read only
+  `bHasBeenDestroyed`, and find the item by position among live actors.
 - `Conv_SoftObjectReferenceToString` (and the other `Conv_Soft*`) on whatever properties an
   actor happens to have: access violation, 2026-12-08 (`p_cls2`, not kept). Use them only on
   a property you know is a soft pointer, like `UUWEItemType.Thumbnail`.

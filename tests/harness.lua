@@ -101,8 +101,53 @@ FindAllOf = function(cls)
         for _, a in ipairs(world.nodes) do
             if a.__alive then out[#out + 1] = a end
         end
+    elseif cls == "UWEPlaceableProxy" then          -- section 25
+        for _, a in ipairs(world.proxies or {}) do out[#out + 1] = a end
+    elseif cls == "BP_CollectorCurio_C" then
+        for _, a in ipairs(world.curios or {}) do
+            if a.__alive then out[#out + 1] = a end
+        end
     end
     return out
+end
+
+-- Section 25: the game's placeable proxies, Collector Curios and the dynamic items manager,
+-- shaped like what was seen in game on 2026-12-08.
+local function makeCurio(x, y, z)
+    nextAddr = nextAddr + 8
+    local c
+    c = { __alive = true, __addr = nextAddr,
+          K2_GetActorLocation = function() return { X = x, Y = y, Z = z } end,
+          IsValid = function() return c.__alive end,
+          GetAddress = function() return c.__addr end,
+          K2_DestroyActor = function() c.__alive = false end }
+    return c
+end
+local CURIO_PATH = "/Game/Blueprints/Resources/MegaResources/BP_CollectorCurio.BP_CollectorCurio_C"
+local function makeProxy(x, y, z, guid, armed, path)
+    nextAddr = nextAddr + 8
+    return { Guid = guid, bShouldSpawnActorOnBeginPlay = armed, ActorClass = { path = path or CURIO_PATH },
+             __addr = nextAddr,
+             GetAddress = function(self) return self.__addr end,
+             K2_GetActorLocation = function() return { X = x, Y = y, Z = z } end,
+             K2_GetActorRotation = function() return { Pitch = 0, Yaw = 90, Roll = 0 } end }
+end
+local function gkey(g) return string.format("%d,%d,%d,%d", g.A, g.B, g.C, g.D) end
+local function makeManager()
+    return {
+        IsValid = function() return true end,
+        DynamicItemsSave = { DynamicItems = { Contains = function(_, g) return world.dynSave[gkey(g)] == true end } },
+        ActiveActorsByID = { Contains = function(_, g) return world.dynActive[gkey(g)] == true end },
+        SpawnActorAndRegisterWithGuid = function(_, cls, xf, g)
+            bump("CurioSpawn")
+            world.lastCurioSpawn = { cls = cls, xf = xf, g = g }
+            local c = makeCurio(xf.loc.X, xf.loc.Y, xf.loc.Z)
+            c.__guid = gkey(g)
+            world.curios[#world.curios + 1] = c
+            world.dynSave[gkey(g)], world.dynActive[gkey(g)] = true, true
+            return c
+        end,
+    }
 end
 
 -- The game's own record of resource spots (UWEWorldPopSubsystem.ResourceInstanceGatherStates),
@@ -121,6 +166,20 @@ local function makeSubsystem()
                     if fn(key, val) == true then return end
                 end
             end,
+            -- UE4SS 4.0.0 (measured in game 2026-12-08): a Lua table works as the FGuid key,
+            -- Contains answers true/false, Find hands back the value as a param with
+            -- get/set, and Find on a missing key throws "Map key not found".
+            Contains = function(_, g)
+                bump("GatherLookup")
+                return world.gatherStates[ridKey(g)] ~= nil
+            end,
+            Find = function(_, g)
+                bump("GatherLookup")
+                local k = ridKey(g)
+                if world.gatherStates[k] == nil then error("Map key not found.") end
+                return { get = function() return world.gatherStates[k] end,
+                         set = function(_, v) world.gatherStates[k] = v end }
+            end,
         },
     }
 end
@@ -128,6 +187,9 @@ end
 FindFirstOf = function(cls)
     if cls == "UWEWorldPopSubsystem" then
         return world.gatherStates and makeSubsystem() or nil
+    end
+    if cls == "UWEDynamicItemsManager" then
+        return world.dynSave and makeManager() or nil
     end
     if cls ~= "PlayerController" then return nil end
     return { Pawn = { K2_GetActorLocation = function() return world.player end } }
@@ -138,6 +200,9 @@ StaticFindObject = function(path)
     -- The icon fix looks up one item data asset (section 23).
     if world.iconItem and path == world.iconItem.__path then return world.iconItem end
     if path:find("ItemType", 1, true) then return nil end
+    if path:find("CollectorCurio", 1, true) then
+        return { __class = true, __path = path, IsValid = function() return true end }
+    end
     return { __class = true, __path = path }
 end
 
@@ -187,6 +252,9 @@ package.loaded["UEHelpers"] = {
             IsServer = function() bump("IsServer") return not world.netClient end,
             -- Soft pointers for the icon fix (section 23): a ref is { path = "..." }.
             Conv_SoftObjectReferenceToString = function(_, ref)
+                return { ToString = function() return ref and ref.path or "" end }
+            end,
+            Conv_SoftClassReferenceToString = function(_, ref)
                 return { ToString = function() return ref and ref.path or "" end }
             end,
             MakeSoftObjectPath = function(_, p) return { p = p } end,
@@ -1405,8 +1473,9 @@ removeNode(z22)
 tick(2)
 CLOCK.t = CLOCK.t + 400
 tick(3)
-check("an all-zero id is left out of the record", got("GatherForEach") == 0 and world.gatherStates["0,0,0,0"] == 1,
-      got("GatherForEach") .. " lookups")
+check("an all-zero id is left out of the record",
+      got("GatherForEach") + got("GatherLookup") == 0 and world.gatherStates["0,0,0,0"] == 1,
+      (got("GatherForEach") + got("GatherLookup")) .. " lookups")
 world.gatherStates = nil
 
 --------------------------------------------------------------------------------
@@ -1456,6 +1525,215 @@ CLOCK.t = CLOCK.t + 120
 local okI = pcall(tick, 2)
 check("with the item not loaded nothing happens and nothing breaks", okI, "tick raised an error")
 world.assets = nil
+
+--------------------------------------------------------------------------------
+-- 24. Scan cost (2.3.0): Fe1eNinamu24 reported "a performance lag every time the timer is
+--     checked" on 2.2.2. Measured in game 2026-12-08: the game's record held 3965 entries
+--     and 2.2.2 walked all of it (9 ms) up to 3 times per respawn; and every scan re-read
+--     rotation, scale and class of all 846 nodes within 150 m (~21 ms).
+--------------------------------------------------------------------------------
+section("24. scan cost: direct record lookup, fixed facts read once")
+
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+local LID = { A = 7, B = 8, C = 9, D = 10 }
+world.gatherStates = { [ridKey(LID)] = 0 }
+for i = 1, 200 do world.gatherStates[string.format("%d,1,1,1", 1000 + i)] = 0 end
+local l24 = addNode("BP_ResourceDeposit_Copper", 2700, 0, 0, false)
+l24.ResourceId = { A = LID.A, B = LID.B, C = LID.C, D = LID.D }
+tick(2)
+removeNode(l24)
+world.gatherStates[ridKey(LID)] = 1
+tick(2)
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(3)
+check("a respawn sets the record back to standing", world.gatherStates[ridKey(LID)] == 0,
+      tostring(world.gatherStates[ridKey(LID)]))
+check("by looking the id up, never by walking the whole record",
+      got("GatherForEach") == 0 and got("GatherLookup") > 0,
+      got("GatherForEach") .. " walks, " .. got("GatherLookup") .. " lookups")
+
+-- A still world: rotation and scale (and class) are read once per node, not every scan.
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+for i = 1, 4 do addNode("BP_ResourceNode_Quartz", 3000 + i * 300, 0, 0, false) end
+tick(3)
+reset()
+tick(4)
+check("rotation and scale are not read again while nothing changes",
+      got("GetRot") == 0 and got("GetScale") == 0, got("GetRot") .. " rot, " .. got("GetScale") .. " scale reads")
+check("the position is still checked live every scan", got("GetLoc") >= 16, got("GetLoc") .. " position reads")
+
+-- An address the engine hands to another actor somewhere else: everything is read again,
+-- and a harvest of the new actor respawns the new actor, not the old record.
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+local old24 = addNode("BP_ResourceDeposit_Copper", 2700, 0, 0, false)
+tick(2)
+removeNode(old24)
+local new24 = addNode("BP_ResourceDeposit_Silver", 2900, 0, 0, false)
+new24.__addr = old24.__addr
+tick(2)
+removeNode(new24)
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+local right24, wrong24 = 0, 0
+for _, sp in ipairs(spawned) do
+    local nm = sp:GetClass():GetFName():ToString()
+    local x  = sp:K2_GetActorLocation().X
+    if nm:find("Silver", 1, true) and x == 2900 then right24 = right24 + 1 end
+    if (nm:find("Silver", 1, true) and x ~= 2900) or (nm:find("Copper", 1, true) and x == 2900) then
+        wrong24 = wrong24 + 1
+    end
+end
+check("a recycled address is read afresh: the new actor's class and spot come back",
+      right24 == 1 and wrong24 == 0, right24 .. " silver at its spot, " .. wrong24 .. " mixed up")
+
+-- A piece restored with a fresh id (no record for it) carries that new id from then on.
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+world.gatherStates = {}
+local g24 = addNode("BP_WorldPopSpawnedTitanium", 3100, 0, 0, false)
+g24.ResourceId = { A = 1, B = 2, C = 3, D = 4 }
+tick(2)
+g24.bHasBeenGathered = true
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+local fresh24 = ridKey(g24.ResourceId)
+tick(2)
+removeNode(g24)
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+local r24 = spawned[#spawned]
+check("a piece that got a fresh id respawns with that id, not the old one",
+      fresh24 ~= "1,2,3,4" and r24 and ridKey(r24.ResourceId) == fresh24,
+      fresh24 .. " vs " .. (r24 and ridKey(r24.ResourceId) or "nothing spawned"))
+world.gatherStates = nil
+
+--------------------------------------------------------------------------------
+-- 25. Collector Curio (2.3.0, own switch, off by default). Seen in game 2026-12-08: a
+--     curio at the Collector nest is handed out by a placeable proxy; crushing it turns the
+--     proxy's bShouldSpawnActorOnBeginPlay off for good. The mod refills a spent proxy
+--     through the dynamic items manager with an id derived from the proxy's id.
+--------------------------------------------------------------------------------
+section("25. Collector Curio")
+
+quiesce()
+world.nodes   = {}
+world.player  = { X = 0, Y = 0, Z = 0 }
+world.curios  = {}
+world.dynSave, world.dynActive = {}, {}
+local PG1 = { A = 101, B = 202, C = 303, D = 404 }
+local PG2 = { A = -5, B = 6, C = -7, D = 8 }
+local px1 = makeProxy(4000, 0, 0, PG1, false)          -- spent: its curio was crushed
+local px2 = makeProxy(4200, 0, 0, PG2, true)           -- still hands out its own (2 m away,
+                                                       -- like the nest's 2.1 m)
+local pxEgg = makeProxy(4600, 0, 0, { A = 9, B = 9, C = 9, D = 9 }, false,
+    "/Game/Creatures/DeepwingBrooder/BP_DeepwingBrooderEggItem.BP_DeepwingBrooderEggItem_C")
+world.proxies = { px1, px2, pxEgg }
+world.curios[1] = makeCurio(4200, 0, 0)                -- px2's own curio
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(4)
+check("switch off (the default): a spent curio spot stays empty", got("CurioSpawn") == 0,
+      got("CurioSpawn") .. " curio spawns")
+
+writeSavedRaw("return { Enabled = true, RespawnSeconds = 120, CollectorCurio = true }\n")
+CLOCK.t = CLOCK.t + 60
+reset()
+tick(2)
+check("switched on: nothing yet before the short wait is over", got("CurioSpawn") == 0,
+      got("CurioSpawn") .. " curio spawns")
+CLOCK.t = CLOCK.t + 16
+tick(2)
+check("a spent curio spot gets one curio back", got("CurioSpawn") == 1, got("CurioSpawn") .. " curio spawns")
+local ls25 = world.lastCurioSpawn
+check("on the proxy's spot, facing its way",
+      ls25 and ls25.xf.loc.X == 4000 and ls25.xf.rot.Yaw == 90,
+      ls25 and (ls25.xf.loc.X .. " yaw " .. ls25.xf.rot.Yaw) or "nothing spawned")
+check("with an id derived from the proxy's, not the proxy's own",
+      ls25 and gkey(ls25.g) ~= gkey(PG1) and ls25.g.C == PG1.C, ls25 and gkey(ls25.g) or "-")
+check("through the game's own curio class", ls25 and ls25.cls.__path == CURIO_PATH, ls25 and ls25.cls.__path or "-")
+check("an armed proxy and a proxy for another item are left alone", got("CurioSpawn") == 1,
+      got("CurioSpawn") .. " curio spawns")
+
+-- The refill is towed home and kept: it is still in the game's save, so no second one.
+world.curios[#world.curios].__alive = false
+world.dynActive[gkey(ls25.g)] = nil                    -- unloaded, but saved
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(4)
+check("a refill that still exists somewhere (saved) blocks another", got("CurioSpawn") == 0,
+      got("CurioSpawn") .. " curio spawns")
+
+-- Crushed: the game drops its id from the save, the spot is refilled again.
+world.dynSave[gkey(ls25.g)] = nil
+reset()
+tick(2)                                                -- (one scan every 2 ticks at 120 s)
+CLOCK.t = CLOCK.t + 16
+tick(4)
+check("once the refill is crushed the spot comes back again", got("CurioSpawn") == 1,
+      got("CurioSpawn") .. " curio spawns")
+check("with the same derived id", gkey(world.lastCurioSpawn.g) == gkey(ls25.g), gkey(world.lastCurioSpawn.g))
+
+-- The proxy's own curio rolled or was towed away: it lives on under the proxy's own id
+-- (seen at the Wet Pits, 2026-12-08), so the spot is NOT refilled.
+world.dynSave, world.dynActive, world.curios = {}, {}, {}
+world.dynSave[gkey(PG1)] = true
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(4)
+check("a curio that only rolled or was towed away (own id still known): no refill",
+      got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns")
+
+-- A curio already lying on the spot (any curio) means nothing is added.
+world.dynSave, world.dynActive = {}, {}
+world.curios = { makeCurio(4000, 60, 0) }              -- rolled 60 cm off the spot
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(4)
+check("a curio lying on the spot already: nothing added", got("CurioSpawn") == 0,
+      got("CurioSpawn") .. " curio spawns")
+
+-- Queued, then the player leaves: nothing happens while nobody is near, even long past due.
+world.curios = {}
+tick(2)                                                -- queued while near
+world.player = { X = 5e8, Y = 5e8, Z = 5e8 }
+reset()
+CLOCK.t = CLOCK.t + 4000
+tick(4)
+check("nobody near the spot: nothing spawned", got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns")
+-- Coming back past due: the first scan in range does not fire (the area is streaming in).
+world.player = { X = 0, Y = 0, Z = 0 }
+reset()
+tick(2)
+check("coming back: not on the very first scan", got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns")
+tick(2)
+check("but a scan later", got("CurioSpawn") == 1, got("CurioSpawn") .. " curio spawns")
+
+-- Co-op client: never.
+world.dynSave, world.dynActive, world.curios = {}, {}, {}
+world.netClient = true
+reset()
+CLOCK.t = CLOCK.t + 400
+tick(4)
+check("a co-op client never spawns curios", got("CurioSpawn") == 0, got("CurioSpawn") .. " curio spawns")
+world.netClient = nil
+
+-- No manager (menu, other build): nothing, no error.
+world.dynSave, world.dynActive = nil, nil
+local ok25 = pcall(tick, 3)
+check("without the game's item manager nothing happens and nothing breaks", ok25, "tick raised")
+world.proxies, world.curios = nil, nil
+writeSavedRaw("return { Enabled = true, RespawnSeconds = 15 }\n")
 
 --------------------------------------------------------------------------------
 section("summary")

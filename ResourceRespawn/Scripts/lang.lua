@@ -54,6 +54,7 @@ strings.en = {
         AxumCulture    = { title = "Axum Bacterial Culture", desc = "Builds the Metal Farm. Rarest resource: only ~5 exist and never respawn (this mod overrides that)." },
         Troilite       = { title = "Troilite",        desc = "Mineralized Clinker deposits, broken with the Resonator. Used for Mangalloy ingot and Entangled Power Cell; found at Karakorum Metal Farms." },
         RebarClump     = { title = "Rebar Clump",     desc = "Axum rebar deposits, new in the Tar Trek update. Before 2.2 they shared the Axum Bacterial Culture switch." },
+        CollectorCurio = { title = "Collector Curio", desc = "The big mineral orbs the game places at fixed spots, like the Collector nest in the Tar Lake and around the Wet Pits. Crush one and a new one comes back on its spot. Off by default. Curios lying loose elsewhere on the map are not covered yet." },
     },
 }
 

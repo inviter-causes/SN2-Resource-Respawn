@@ -8,6 +8,14 @@ In Subnautica 2, loose pickups and wildlife slowly respawn on their own, but min
 
 Everything is configurable [b]in-game[/b] with [url=https://www.nexusmods.com/subnautica2/mods/523]Mod Settings Lite[/url], or from one small settings file that [url=https://www.nexusmods.com/subnautica2/mods/34]UE4SS Mod Manager[/url] can edit for you with a click. No code knowledge needed.
 
+[size=4][color=#FF4D6D][b]♥ What's new in 2.3.0[/b][/color][/size]
+[list]
+[*][b]Fixed: a stutter when several resources came back at once.[/b] Since 2.2.2 the mod looked through the game's whole list of resource spots, thousands of them, every time something respawned. Now it goes straight to the one it needs. (Thanks Fe1eNinamu24 for the report!)[/*]
+[*][b]Smoother scans.[/b] Each scan used to re-read things that never change about a resource, for every resource within reach. Now they are read once, and a scan near the lifepod takes about a third of the time it did.[/*]
+[*][b]New: Collector Curio switch.[/b] Curios the game places at fixed spots, like the Collector nest in the Tar Lake and around the Wet Pits, come back on their spot after you crush one. The new curio is a normal game item, saved with your game. A curio that only rolled away or that you towed off doesn't count as gone, so you never get a second one on the same spot. Off by default. Curios lying loose elsewhere on the map aren't covered yet. (Thanks Fe1eNinamu24 for asking!)[/*]
+[*][b]Scanner Station:[/b] Fe1eNinamu24 confirmed that respawned spots show up on the station again since 2.2.2. Thanks for checking![/*]
+[/list]
+
 [size=4][color=#FF4D6D][b]♥ What's new in 2.2.2[/b][/color][/size]
 [list]
 [*][b]Fixed: Tar Graphene nodes stacked two on one spot.[/b] The game brings these back by itself a couple of minutes after you mine them, and by then the mod had usually respawned them already, so you'd get two nodes in one place. Now the mod takes its own copy away when the game puts one back.[/*]
@@ -65,7 +73,7 @@ And everything from 2.0 still holds: deposits, loose pickups and water slugs all
 [*]Every gathered resource respawns after a cooldown you choose[/*]
 [*]One global respawn-time slider (5s–10min, default 120s)[/*]
 [*]Refill on load: spots emptied in an earlier session refill about 15s after you get near them[/*]
-[*]Per-resource on/off toggles: Titanium, Copper, Quartz, Salt, Water Slug, Lead, Silver, Sulfur, Gold, Lithium, Atacamite, Celestine, Conduit Crystal, Creature Enamel, Tar Graphene, Rebar Clump, Axum Bacterial Culture and Troilite (those last two are normally finite; this mod lets them respawn), plus Great Jaw Lithium (off by default)[/*]
+[*]Per-resource on/off toggles: Titanium, Copper, Quartz, Salt, Water Slug, Lead, Silver, Sulfur, Gold, Lithium, Atacamite, Celestine, Conduit Crystal, Creature Enamel, Tar Graphene, Rebar Clump, Axum Bacterial Culture and Troilite (those last two are normally finite; this mod lets them respawn), plus Great Jaw Lithium and Collector Curio (both off by default)[/*]
 [*]Auto-detected language (English included; built so other languages are easy to add)[/*]
 [/list]
 

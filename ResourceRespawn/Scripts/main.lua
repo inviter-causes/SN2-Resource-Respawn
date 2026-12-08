@@ -90,6 +90,10 @@ local RESOURCES = {
     -- Tar Trek (0.2) added a second one in the Tar Delta: BP_ResourceDeposit_Troilite_C
     -- ("Troilite Deposit"), seen in game 2026-12-05.
     { key = "Troilite",    sub = "deeprootresonatable", subs = { "troilite" }, group = "Special" },
+    -- Not a world-pop resource: BP_CollectorCurio_C is a physics item handed out by the
+    -- game's placeable proxies, so the main scan never matches it. curioPass() below
+    -- looks after it, and only when this switch is on (off by default).
+    { key = "CollectorCurio", sub = "collectorcurio", group = "Special", default = false },
 }
 
 -- Prefix used to make resource toggles look like sub-items of their group slider.
@@ -131,7 +135,7 @@ local function writeRegistration()
         "return {\n",
         '    name = "ResourceRespawn",\n',
         string.format("    display = %q,\n", lang.s("display")),
-        '    version = "2.2.2",\n',
+        '    version = "2.3.0",\n',
         string.format("    description = %q,\n", lang.s("modDescription")),
         "    settings = {\n",
         string.format(
@@ -371,23 +375,26 @@ end
 -- original id, and this sets the record for that id back to standing. Mining the
 -- replacement then marks it gathered again through the game's own path (also seen in
 -- game). The subsystem is looked up fresh each time and never kept between scans.
+--
+-- 2.2.2 found the entry by walking the whole map with ForEach. The map holds every spot
+-- the game has streamed in, not only mined ones: 3965 entries in a 31-minute Creative
+-- world (2026-12-08), 9 ms per full walk, and it ran up to 3 times per respawn with no
+-- limit on in-place restores. A batch coming due together was a visible hitch
+-- (Fe1eNinamu24: "a performance lag every time the timer is checked"). UE4SS 4.0.0 takes a
+-- Lua table as the FGuid key, so it is now a direct lookup. Find throws on a missing key,
+-- hence Contains first.
 local function markStanding(rid)
     if not usableRid(rid) then return false end
     local okS, s = pcall(function() return FindFirstOf("UWEWorldPopSubsystem") end)
     if not okS or not s then return false end
-    local hit = false
-    pcall(function()
-        s.ResourceInstanceGatherStates:ForEach(function(k, v)
-            if hit then return true end
-            local g = k:get()
-            if g.A == rid.A and g.B == rid.B and g.C == rid.C and g.D == rid.D then
-                v:set(0)
-                hit = true
-                return true
-            end
-        end)
+    local key = { A = rid.A, B = rid.B, C = rid.C, D = rid.D }
+    local ok, hit = pcall(function()
+        local m = s.ResourceInstanceGatherStates
+        if not m:Contains(key) then return false end
+        m:Find(key):set(0)
+        return true
     end)
-    return hit
+    return ok and hit == true
 end
 
 -- pcall that yields nil on failure rather than the error message, so callers can treat a
@@ -429,6 +436,21 @@ local function matchSeconds(name, active)
         if low:find(e.sub, 1, true) ~= nil then return e.seconds end
     end
     return nil
+end
+
+-- matchSeconds for the scan loop, remembered per class name. A name's answer only changes
+-- with the settings, and currentSettings() hands out a new `active` table whenever it
+-- rebuilds them, so the memo resets itself then.
+local secsMemo, secsMemoFor = {}, nil
+local secsActive = {}
+local function secsFor(name)
+    if secsMemoFor ~= secsActive then secsMemo, secsMemoFor = {}, secsActive end
+    local v = secsMemo[name]
+    if v == nil then
+        v = matchSeconds(name, secsActive) or false
+        secsMemo[name] = v
+    end
+    return v or nil
 end
 
 local function nodeState(a)
@@ -593,7 +615,14 @@ local function rawForceNet(a) a:ForceNetUpdate() end
 -- re-streamed piece from coming back gathered before.
 local function bringBack(a)
     pcall(rawFlushNet, a)
-    if not markStanding(try(rawRid, a)) then newGuid(a) end
+    if not markStanding(try(rawRid, a)) then
+        newGuid(a)
+        -- The scan keeps each actor's id with its other fixed facts (`at.info`); this one
+        -- just changed, so let the next scan read them again.
+        local addr = try(rawAddr, a)
+        local at = addr and locCache[addr]
+        if at then at.info = nil end
+    end
     pcall(function() a.bHasBeenGathered = false end)
     pcall(function() a:OnRep_HasBeenGathered() end)
     local okFlush = pcall(rawFlushNet, a)
@@ -695,7 +724,7 @@ local function spawnReplacement(e)
     -- top of it. We know exactly where we put it, so say so.
     local newAddr = try(rawAddr, spawned)
     if type(newAddr) == "number" and newAddr ~= 0 then
-        locCache[newAddr] = { x = e.x, y = e.y, z = e.z, t = os.time(), rid = e.rid }
+        locCache[newAddr] = { x = e.x, y = e.y, z = e.z, t = os.time() }
         ours[newAddr] = { cn = e.cn, x = e.x, y = e.y, z = e.z }
         if traceSub then spawnWatch[newAddr] = { cn = e.cn, scan = ticks } end
     end
@@ -842,9 +871,189 @@ local function fixIcons(now)
     for _, f in ipairs(ICON_FIXES) do pcall(fixIcon, f) end
 end
 
+-- ===== Collector Curio (2.3.0, off by default) =====
+--
+-- Found in game 2026-12-08 (savegame_12, the Collector nest in the Tar Lake):
+--   * The curios at the nest are not level actors. Each one is spawned by an
+--     AUWEPlaceableProxy, a marker placed in the level at the curio's spot, holding the
+--     class to spawn (ActorClass), its own id (Guid) and bShouldSpawnActorOnBeginPlay.
+--   * When the curio is destroyed (crushed) the proxy turns bShouldSpawnActorOnBeginPlay
+--     off and keeps it off through its own save data. The game never puts a curio back
+--     there (left and came back: nothing). Turning the flag back on from Lua does not last
+--     either: the proxy reloads it from its save data the next time the area streams in.
+--   * A curio that only MOVES away (rolled down a slope at the Wet Pits; towed) spends its
+--     proxy too, but it lives on as a dynamic item filed under the PROXY'S OWN id. A
+--     crushed one is dropped from the manager. So "spent, and the proxy's own id unknown
+--     to the manager" means destroyed; a spent proxy whose own id is still known has its
+--     curio lying somewhere else, and is left alone.
+--   * UUWEDynamicItemsManager:SpawnActorAndRegisterWithGuid(class, transform, id) puts a
+--     curio in the world that the game saves and restores like any other item: it was
+--     still there after leaving the area and coming back, and destroying it took its id
+--     out of the manager's save (DynamicItemsSave.DynamicItems).
+-- So a spent proxy is refilled through the manager with an id derived from the proxy's
+-- own id. Whether that refill exists anywhere (in the save, or loaded) is then a question
+-- the game answers, across sessions too: a curio you towed home and kept blocks the next
+-- refill, a crushed one frees it. Nothing is written to disk by the mod.
+-- Never read a proxy's GetSpawnedActor().SpawnedActor: once its item is destroyed that is
+-- a pointer to a freed actor, and touching it crashed the game (2026-12-08).
+local CURIO_CLASS    = "BP_CollectorCurio_C"
+local CURIO_SUB      = "collectorcurio"
+-- A curio this close to the spot means it is still there. The three nest proxies stand only
+-- 2.1 m apart, so wider would count a neighbour's curio; a refill rolled 0.7-0.8 m while
+-- settling (2026-12-08).
+local CURIO_ON_SPOT2 = 120 * 120
+local curioPending   = {}          -- proxy id -> { due, nearScans, fails }
+local proxyPaths     = {}          -- proxy id -> class path it spawns ("" = not a curio)
+
+local function i32(v)
+    v = v & 0xFFFFFFFF
+    if v >= 0x80000000 then v = v - 0x100000000 end
+    return v
+end
+-- The refill's id: the proxy's id with three of its four words changed by fixed values,
+-- so one proxy always maps to the same refill id and never to the proxy's own.
+local function curioId(g)
+    return { A = i32(g.A ~ 0x52524553), B = i32(g.B ~ 0x50415752), C = g.C, D = i32(g.D ~ 0x4E435552) }
+end
+local function guidKey(g) return string.format("%d,%d,%d,%d", g.A, g.B, g.C, g.D) end
+
+local function rawProxyGuid(px) local g = px.Guid return { A = g.A, B = g.B, C = g.C, D = g.D } end
+local function rawProxyArmed(px) return px.bShouldSpawnActorOnBeginPlay end
+
+-- true / false, or nil when the manager cannot be asked (then nothing is done).
+local function curioKnown(m, id)
+    local ok, r = pcall(function()
+        return m.DynamicItemsSave.DynamicItems:Contains(id) or m.ActiveActorsByID:Contains(id)
+    end)
+    if not ok then return nil end
+    return r == true
+end
+
+local function spawnCurio(m, e)
+    local cls = StaticFindObject(e.path)
+    if not validObj(cls) then
+        local okL, c = pcall(LoadAsset, e.path)
+        cls = okL and c or nil
+    end
+    if not validObj(cls) then return false end
+    local rot = try(rawRot, e.px) or { Pitch = 0, Yaw = 0, Roll = 0 }
+    local xf = UEHelpers.GetKismetMathLibrary():MakeTransform(
+        { X = e.x, Y = e.y, Z = e.z }, rot, { X = 1, Y = 1, Z = 1 })
+    local ok, act = pcall(function()
+        return m:SpawnActorAndRegisterWithGuid(cls, xf, curioId(e.g))
+    end)
+    return ok and validObj(act)
+end
+
+local function curioPass(s, now, isNear)
+    local secs = secsFor(CURIO_CLASS)
+    if not secs then curioPending = {} return end
+    local proxies = FindAllOf("UWEPlaceableProxy")
+    proxies = proxies or {}
+    local ksl = UEHelpers.GetKismetSystemLibrary()
+
+    -- Spent curio proxies near a player. Only the near ones are read past their position.
+    local spent = {}
+    for _, px in ipairs(proxies) do
+        local loc = try(rawLoc, px)
+        if loc and plausible(loc.X, loc.Y, loc.Z) and isNear(loc.X, loc.Y, loc.Z) then
+            local g = try(rawProxyGuid, px)
+            if g then
+                local key = guidKey(g)
+                local path = proxyPaths[key]
+                if path == nil then
+                    -- ActorClass is a real soft class pointer, the one kind of property it is
+                    -- safe to hand to Conv_SoftClassReferenceToString.
+                    local okP, ps = pcall(function()
+                        return ksl:Conv_SoftClassReferenceToString(px.ActorClass):ToString()
+                    end)
+                    path = (okP and type(ps) == "string" and ps:lower():find(CURIO_SUB, 1, true)) and ps or ""
+                    proxyPaths[key] = path
+                end
+                if path ~= "" then
+                    if try(rawProxyArmed, px) == false then
+                        spent[#spent + 1] = { px = px, g = g, key = key, path = path,
+                                              x = loc.X, y = loc.Y, z = loc.Z }
+                    else
+                        curioPending[key] = nil   -- the proxy still hands out its own curio
+                    end
+                end
+            end
+        end
+    end
+    -- A queued spot nobody is near starts counting its settle scans again, so the scan
+    -- that sees the area stream back in does not fire straight away.
+    local nearNow = {}
+    for _, e in ipairs(spent) do nearNow[e.key] = true end
+    for k, q in pairs(curioPending) do
+        if not nearNow[k] then q.nearScans = 0 end
+    end
+    if #spent == 0 then return end
+
+    local m = FindFirstOf("UWEDynamicItemsManager")
+    if not validObj(m) then return end
+    local live = {}
+    for _, c in ipairs(FindAllOf(CURIO_CLASS) or {}) do
+        local l = try(rawLoc, c)
+        if l and plausible(l.X, l.Y, l.Z) then live[#live + 1] = l end
+    end
+
+    local budget = 1
+    for _, e in ipairs(spent) do
+        local occupied = false
+        for _, l in ipairs(live) do
+            local dx, dy, dz = l.X - e.x, l.Y - e.y, l.Z - e.z
+            if dx * dx + dy * dy + dz * dz <= CURIO_ON_SPOT2 then occupied = true break end
+        end
+        local own   = curioKnown(m, e.g)            -- the proxy's own curio, moved away
+        local known = curioKnown(m, curioId(e.g))   -- our refill
+        if own == nil or known == nil then
+            -- cannot tell: leave it
+        elseif own or known or occupied then
+            curioPending[e.key] = nil
+        else
+            local q = curioPending[e.key]
+            if not q then
+                -- The curio was crushed somewhere else (the Resource Crusher sits in your
+                -- base) and earlier, so the spot is treated like one emptied in an earlier
+                -- session: Refill on load's short wait, else the full timer.
+                local wait = secs
+                if s.refillOnLoad and wait > REFILL_GRACE then wait = REFILL_GRACE end
+                curioPending[e.key] = { due = now + wait, nearScans = 1 }
+                if cfg.Verbose then
+                    log(string.format("queued Collector Curio at (%.0f, %.0f, %.0f) — back in %ss",
+                        e.x, e.y, e.z, tostring(wait)))
+                end
+            else
+                q.nearScans = (q.nearScans or 0) + 1
+                if now >= q.due and q.nearScans >= SETTLE_SCANS and budget > 0 then
+                    budget = budget - 1
+                    if spawnCurio(m, e) then
+                        curioPending[e.key] = nil
+                        if cfg.Verbose then
+                            log(string.format("brought back a Collector Curio at (%.0f, %.0f, %.0f)",
+                                e.x, e.y, e.z))
+                        end
+                    else
+                        q.fails = (q.fails or 0) + 1
+                        q.due = now + SPAWN_RETRY_SECS
+                        if q.fails >= SPAWN_RETRIES then
+                            log(string.format("giving up on the Collector Curio at (%.0f, %.0f, %.0f) after %d failed spawns",
+                                e.x, e.y, e.z, q.fails))
+                            curioPending[e.key] = nil
+                            proxyPaths[e.key] = ""   -- not again this session
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
 local function tick()
     local s = currentSettings()
     if not s.enabled then return end
+    secsActive = s.active
 
     -- Diagnostic: read-only catalog runs on EVERY wake (not gated by the scan stride) so a
     -- dev standing on a resource captures it within one interval instead of waiting a whole
@@ -865,6 +1074,7 @@ local function tick()
         if not clientMode then
             clientMode = true
             snapshot, pending, watched, dyingSeen, cells, ours = {}, {}, {}, {}, {}, {}
+            curioPending = {}
             log("joined a co-op game as a client: respawns are handled by the host's copy of the mod")
         end
         return
@@ -983,8 +1193,7 @@ local function tick()
             coldBudget = coldBudget - 1
             local loc = try(rawLoc, a)
             if not loc then return end
-            at = { x = loc.X, y = loc.Y, z = loc.Z, t = now,
-                   rid = try(rawRid, a) }   -- read once per actor, for markStanding
+            at = { x = loc.X, y = loc.Y, z = loc.Z, t = now }
             locCache[addr] = at
         end
         -- Stamped for every node this scan saw, near or far. The pruner below reads it to
@@ -1020,7 +1229,7 @@ local function tick()
         -- already-gathered by a save load is not a fresh harvest. The 2026-11-05 re-check
         -- caught exactly that: a load-restored Axum later streamed out and was counted.
         if (destroyed == true or gathered == true) and plausible(at.x, at.y, at.z) then
-            local dn = className(a)
+            local dn = at.info and at.info.cn or className(a)
             if dn ~= "" and matchSeconds(dn, s.active) then
                 local dk = spotKey(dn, at.x, at.y, at.z)
                 if snapshot[dk] then dyingSeen[dk] = now end
@@ -1029,7 +1238,14 @@ local function tick()
 
         if valid == false or destroyed == true then return end
 
-        local name = className(a)
+        -- `at.info`: what never changes on a resource actor (class, class path, rotation,
+        -- scale, ResourceId), read once and kept with its cached position. Re-reading all of
+        -- that on every node within 150 m was most of the scan: 846 nodes near the lifepod,
+        -- ~21 ms a scan (2026-12-08). The position is still read live below, and a node
+        -- that is no longer where its record says (an address the engine handed to another
+        -- actor) has everything read again.
+        local info = at.info
+        local name = info and info.cn or className(a)
         if name == "" then return end
 
         if s.debug and not seenNames[name] then
@@ -1037,10 +1253,18 @@ local function tick()
             log("found resource class: " .. name)
         end
 
-        if not matchSeconds(name, s.active) then return end
+        if not secsFor(name) then return end
 
         local loc = try(rawLoc, a)
         if not loc or not plausible(loc.X, loc.Y, loc.Z) then return end
+        if info then
+            local dx, dy, dz = loc.X - info.x, loc.Y - info.y, loc.Z - info.z
+            if dx * dx + dy * dy + dz * dz > SAME_SPOT2 then
+                info, at.info = nil, nil
+                name = className(a)
+                if name == "" or not secsFor(name) then return end
+            end
+        end
 
         local key = spotKey(name, loc.X, loc.Y, loc.Z)
 
@@ -1074,22 +1298,28 @@ local function tick()
         standing[key] = true
         dyingSeen[key] = nil   -- intact again: an older "seen breaking" no longer applies
 
-        local rot = try(rawRot, a)
-        local cp  = classPath(a)
-        if rot and cp then
-            -- Scale matters: the game places some formations (Mineralized Clinker) scaled
-            -- up, and a replacement spawned at 1.0 comes back visibly shrunken. nil is
-            -- fine — the spawn falls back to 1.0.
-            local scl = try(rawScale, a)
-            nearIntact[key] = {
-                cn = name, clsPath = cp,
-                x = loc.X, y = loc.Y, z = loc.Z,
-                pitch = rot.Pitch, yaw = rot.Yaw, roll = rot.Roll,
-                sx = scl and scl.X, sy = scl and scl.Y, sz = scl and scl.Z,
-                rid = at.rid,
-                static = isStaticNode(name),
-            }
+        if not info then
+            local rot = try(rawRot, a)
+            local cp  = classPath(a)
+            if rot and cp then
+                -- Scale matters: the game places some formations (Mineralized Clinker)
+                -- scaled up, and a replacement spawned at 1.0 comes back visibly shrunken.
+                -- nil is fine — the spawn falls back to 1.0.
+                local scl = try(rawScale, a)
+                info = {
+                    cn = name, clsPath = cp,
+                    x = loc.X, y = loc.Y, z = loc.Z,
+                    pitch = rot.Pitch, yaw = rot.Yaw, roll = rot.Roll,
+                    sx = scl and scl.X, sy = scl and scl.Y, sz = scl and scl.Z,
+                    rid = try(rawRid, a),   -- for markStanding
+                    static = isStaticNode(name),
+                }
+                at.info = info
+            end
         end
+        -- The same table every scan: snapshot / watched only read it, and a queued
+        -- respawn copies its fields into an entry of its own.
+        if info then nearIntact[key] = info end
     end
 
     local tLoop = prof and os.clock() or 0
@@ -1387,6 +1617,10 @@ local function tick()
       end
     end
 
+    -- 5. Collector Curios (own switch, off by default).
+    local okC, errC = pcall(curioPass, s, now, isNear)
+    if not okC and cfg.Verbose then log("curio pass failed: " .. tostring(errC)) end
+
     if prof then
         local cached = 0
         for _ in pairs(locCache) do cached = cached + 1 end
@@ -1405,7 +1639,7 @@ end)
 
 local how = hasModSettings and "SN2ModSettings detected — adjust in the in-game menu"
                            or  "using config.lua — SN2ModSettings not found"
-log("ready v2.2.2 (lang=" .. lang.code .. ", " .. how .. ")")
+log("ready v2.3.0 (lang=" .. lang.code .. ", " .. how .. ")")
 
 do  -- report the settings actually in effect, so a stale menu value is never a mystery
     local s = currentSettings()

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.0
+
+- Fixed: a stutter when several resources came back at once. 2.2.2 looked through the
+  game's whole list of resource spots (thousands of entries) to find the one it needed, up
+  to three times for every respawn. It now goes straight to that one entry (thanks
+  Fe1eNinamu24 for the report)
+- Faster scans: each scan used to re-read things that never change about a resource (its
+  class, rotation and size) for every resource within reach. They are read once now, so a
+  scan near the lifepod went from about 21 ms to about 8 ms
+- New: Collector Curio switch, off by default. Curios the game places at fixed spots (the
+  Collector nest in the Tar Lake, around the Wet Pits) come back on their spot after you
+  crush one. The new curio is a normal game item and is saved with your game. A curio that
+  only rolled away or that you towed off is not counted as gone, so a spot never gets a
+  second one. Curios lying loose elsewhere on the map are not covered yet (thanks
+  Fe1eNinamu24 for asking)
+
 ## 2.2.2
 
 - Fixed: Tar Graphene nodes could end up stacked two on one spot. The game brings them back

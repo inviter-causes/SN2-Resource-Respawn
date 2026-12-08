@@ -2,6 +2,72 @@
 
 Last updated: 2026-12-08
 
+## 2.3.0 READY, NOT RELEASED (2026-12-08). Kit: `drafts-2.3.0.txt`
+
+- **Why:** Fe1eNinamu24 (8 Dec 10:32AM, on 2.2.2): "a performance lag every time the timer
+  is checked", and curios should come back after being crushed. Bon (12:0x): open the game,
+  do both the lag fix and the new feature in one release ("updates are too frequent").
+- **Lag, measured in game (savegame_12, lifepod, Dev.Profile):**
+  - The game's gather record (`ResourceInstanceGatherStates`) holds every streamed-in spot,
+    not only mined ones: 3965 entries in a 31-min Creative world. One full ForEach walk =
+    9 ms; 2.2.2's `markStanding` walked it up to 3x per respawn, and in-place restores
+    (slugs, loose pieces, refill husks) have no per-scan budget. Cost per item depended on
+    where its id sat in the map (12 slugs: 12 ms with lucky ids; worst case 9 ms each).
+  - Steady scan: 846 nodes within 150 m; per node it re-read rotation 4.4 us, scale 4.8,
+    position (2nd time) 4.1, class path 1.9, class name 1.8 (x2-3), ResourceId 3.7.
+    = ~21 ms every scan, same as 2.1.1/2.2.0 (not new, but on a 5 s timer it is a hitch
+    every 5 s).
+- **Fix 1:** `markStanding` = `Contains` + `Find(key):set(0)` (UE4SS 4.0.0 takes a Lua
+  table as the FGuid key; `Find` on a missing key throws "Map key not found"). Verified:
+  12 slugs back together tail 12 -> 4 ms, no walks; 62/62 standing actors near the player
+  read 0 in the record; a Quartz node respawn set its record back (`true`).
+- **Fix 2:** `locCache[addr].info` = class, class path, rotation, scale, ResourceId, static,
+  read once per actor (only when it is near and healthy); the position is still read live
+  and a node that moved > 10 cm (recycled address) is read afresh. The info table is reused
+  as the nearIntact/snapshot entry (pending copies fields; nothing mutates it). `secsFor`
+  memoizes matchSeconds per class name (resets when settings rebuild `active`). `bringBack`
+  drops the cached info after `newGuid`. Verified: steady loop 21 -> 8-10 ms.
+- **Collector Curio, researched in game (savegame_12):**
+  - Curios at the Collector nest (3) and around the Wet Pits (4) are spawned by
+    `AUWEPlaceableProxy` markers (`ActorClass` = BP_CollectorCurio_C, `Guid`,
+    `bShouldSpawnActorOnBeginPlay`). 24 proxies loaded at the nest: also brooder eggs,
+    jelly fishers, biofuel blocks, a Tar Graphene deposit, a water slug.
+  - **The earlier "the Collector carried them off" explanation was wrong**: the nest
+    curios are placed there. A curio can roll away by itself (Wet Pits: proxy's curio lay
+    46 m away, 30 m down a slope).
+  - Destroying the item (stand-in for the Resource Crusher) turns the proxy's
+    `bShouldSpawnActorOnBeginPlay` off; the game never refills it. Turning it back on from
+    Lua does not survive the area reloading (the proxy reloads its saved state).
+  - `UUWEDynamicItemsManager:SpawnActorAndRegisterWithGuid(class, transform, id)` spawns a
+    curio the game saves and restores (survived leaving and coming back); destroying it
+    removes the id from `DynamicItemsSave.DynamicItems`.
+  - A curio that only MOVED away lives on under the PROXY'S OWN id (saved + active); a
+    destroyed one is dropped. So spent + own id unknown = destroyed.
+- **Feature (switch `CollectorCurio`, off by default):** `curioPass` (step 5 of the scan,
+  host only): spent curio proxy near a player, own id unknown, derived id (proxy id with 3
+  words xor'ed with fixed values) unknown, no curio within 1.2 m (nest proxies are 2.1 m
+  apart; a refill rolls 0.7-0.8 m) -> queued with Refill on load's 15 s wait (else the
+  full timer), fires after 2 near scans, 1 per scan, through the manager. Verified in
+  game: refill at the nest, destroy -> queued + refilled once, leave/return -> exactly one
+  there, the Wet Pits rolled-away spot left alone. Scan tail ~1 ms with it on.
+- **Not verified:** a real Resource Crusher (destroy was a stand-in), a manual save +
+  reload of a refilled curio (only area unload/reload), co-op. Loose level-placed curios
+  (`BP_CollectorCurio_C_UAID_...`, 5 seen 760-1110 m from the nest) are not covered: their
+  home spot is not known to the game at runtime.
+- **Tests:** 167 OK (sections 24 scan cost + 25 curio; mocks for Contains/Find, proxies,
+  curios, dynamic items manager).
+- **Traps found this session:** reading `UWEPlaceableProxy:GetSpawnedActor().SpawnedActor`
+  after its item was destroyed = access violation, game crashed 12:33 (RRLab script, not
+  RR; save untouched). After a crash the game recompiles shaders ~2 min and Continue
+  ignores clicks; a double-click worked after. TourBox Console / Razer steal focus: run
+  `tools/rrlab/fg.ps1`. Pre-Tar-Trek saves need "Upgrade Save" (not done on Bon's saves).
+- **State left:** game closed; RR 2.3.0 installed (= repo); RRLab removed; Bon's saved menu
+  settings restored (Collector Curio off, timer 5 s and Great Jaw on as before). Saves
+  untouched (savegame_12 09:25). Backup of all saves:
+  `%LOCALAPPDATA%/Subnautica2/Saved/SaveGames_backup_2026-12-08_preLagCurio`.
+- **Next:** Bon uploads (or asks the agent to fill the forms). After it is live: tag
+  `v2.3.0`, AGENTS.md, hub STATUS, close the Trussel cards, delete drafts-2.3.0.txt.
+
 ## 2.2.2 LIVE on Nexus (2026-12-08). Tag `v2.2.2`
 
 - **Upload (8 Dec):** Bon asked the agent to fill every Nexus form and press nothing final;
@@ -30,7 +96,7 @@ Last updated: 2026-12-08
 
 - **Scanner Station: confirmed by a player.** Respawned spots come back on the station once
   Refill on load brings them back (you have to go near first). SUB-4514 closed.
-- **NEW, not measured: "a performance lag every time the timer is checked" on 2.2.2.**
+- **(Fixed in 2.3.0, see above.) "a performance lag every time the timer is checked" on 2.2.2.**
   Main suspect: `markStanding` walks the WHOLE `ResourceInstanceGatherStates` TMap with
   `ForEach` (a `k:get()` per entry) to find one id, and runs 2-3 times per respawn
   (`bringBack` once, `spawnReplacement` before and after Finish). On a long save the map is

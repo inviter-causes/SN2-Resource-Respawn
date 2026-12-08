@@ -55,6 +55,8 @@ return {
     Troilite = true,
     -- Rebar Clump (Axum rebar deposits, added in the Tar Trek update)
     RebarClump = true,
+    -- Collector Curio (orbs placed at fixed spots, like the Collector nest): crushed ones come back on their spot. Off by default
+    CollectorCurio = false,
 
     -- Developer / diagnostic options. Leave these alone unless you are chasing a bug.
     -- They sit in a nested table on purpose, so UE4SS Mod Manager does not list them.
