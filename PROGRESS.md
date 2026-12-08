@@ -26,6 +26,23 @@ Last updated: 2026-12-08
   `main.lua`/`lang.lua` match the repo (2.2.2). Bon's saved in-game settings were left as
   they are (5 s timer, GreatJawLithium on).
 
+## After 2.2.2: Fe1eNinamu24's first report (8 Dec 10:32AM), reply posted 12:06PM
+
+- **Scanner Station: confirmed by a player.** Respawned spots come back on the station once
+  Refill on load brings them back (you have to go near first). SUB-4514 closed.
+- **NEW, not measured: "a performance lag every time the timer is checked" on 2.2.2.**
+  Main suspect: `markStanding` walks the WHOLE `ResourceInstanceGatherStates` TMap with
+  `ForEach` (a `k:get()` per entry) to find one id, and runs 2-3 times per respawn
+  (`bringBack` once, `spawnReplacement` before and after Finish). On a long save the map is
+  big, and respawns come in batches, so the hitch would land when things respawn. The icon
+  fix is ruled out (after the first repoint it returns on a string compare). Next: measure
+  in game with `Dev.Profile` on a busy save (map size + ms per walk), then look up the id
+  directly (TMap `Find`/`Contains` with an FGuid key, if UE4SS 4.0.0 takes a Lua table as
+  the key) or walk once per scan for all due ids. Asked them for their timer. Card SUB-5250.
+- **Curio request:** they want curios to come back after being crushed for resources (only
+  3 left at the Collector nest; theirs are gone). Feature, Bon decides; reply said "I'll
+  see what I can do, no promises".
+
 ## 2.2.2 build notes (2026-12-08)
 
 - **Why:** Bogdanmed1993 (Nexus, 7 Dec 7:31PM) wrote "The Axum bacterial colony does not
