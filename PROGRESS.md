@@ -105,7 +105,17 @@ Last updated: 2026-12-08
   PNG: render target + canvas + `ExportRenderTarget` works; `ExportTexture2D` writes 0
   bytes (no source data in a shipping build). Saved preview:
   `%TEMP%/claude/s/937044542066/scratchpad/tg_placeholder_rt.png`.
-- **Game state:** RR 2.2.2 with the switch (= repo), saved menu: timer 5 s and
+- **Bon's real Resonator breaks (2026-12-08, V2, Dry Pits Troilite Deposits):** both broke
+  by hand (computer-use could not). Deposit 2 (-231907,367903,-43811), Verbose + Trace
+  "troilite": seen breaking 08:49:24 -> queued -> respawned 08:49:29 as a new actor ->
+  in the engine's list -> still standing 1.5 min later. **Works with a real break.**
+  Deposit 1 (-230991,370547,-43954), broken ~08:45 with Verbose OFF: did NOT come back
+  (nothing on the spot 1 min later, no error or spawn failure in the log). Cause unknown:
+  nothing was logged. Only lead: RR had been hot-reloaded at 08:42 and the deposit had
+  been blasted (without effect) by the agent several times before. Worth one more real
+  break with Verbose on to see if it repeats.
+- **Game state:** RR 2.2.2 with the switch (= repo, except Verbose on and Trace "troilite" in
+  the game copy of config.lua), saved menu: timer 5 s and
   `GreatJawLithium = true` (left on so Bon can see it), icon change in memory until the
   game closes, RRLab still installed.
 
