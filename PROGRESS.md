@@ -1,6 +1,29 @@
 # Progress / Handoff
 
-Last updated: 2026-12-08
+Last updated: 2026-12-08 (evening, before a context compaction)
+
+## Where things stand (read this first)
+
+- **Live:** v2.3.0 on Nexus mods/420 (tag `v2.3.0`, commit b1138c0). Repo, game install and
+  Nexus file are the same build (zip 31,258 bytes, sha256 98f72914...).
+- **Nexus:** every comment is answered. Waiting on Fe1eNinamu24 (to try 2.3.0: lag + curio
+  switch) and mrnewbieboob (Tar Graphene). Bogdanmed1993's Axum report is closed ("now
+  everything works").
+- **Open, not verified:** Collector Curio with a real Resource Crusher, a manual save +
+  reload of a refilled curio, curio in co-op. Loose level-placed curios
+  (`BP_CollectorCurio_C_UAID_...`) are not covered by design (no home spot at runtime).
+  Rebar Clump was never found in the world.
+- **Game PC state:** game closed; RR 2.3.0 installed; RRLab removed; config.lua = repo
+  (Verbose/Profile off); Bon's saved menu settings as he had them (timer 5 s, Great Jaw on,
+  Collector Curio off). Saves untouched; backups in `%LOCALAPPDATA%/Subnautica2/Saved/`
+  `SaveGames_backup_2026-12-08_preRRtest` and `..._preLagCurio`.
+- **Trussel:** all RR cards for this work are Done (SUB-5245/5246/4514/5250/5215/5252).
+- **How releases go now:** the agent builds, tests (`tests/run.py`, 173), checks in game,
+  writes `drafts-X.Y.Z.txt`; on Bon's word it fills the Nexus forms in Chrome and stops
+  before every Save/Submit, Bon presses them; then tag, AGENTS.md, hub STATUS, close cards,
+  delete the drafts. Bon prefers fewer, bundled releases.
+- **In-game testing:** `tools/rrlab/README.md` (install, `lab.sh`, scripts, crashers, how to
+  get into a save, `fg.ps1` for focus thieves). Test world = savegame_12 (Creative).
 
 ## 2.3.0 LIVE on Nexus (2026-12-08). Tag `v2.3.0`
 
