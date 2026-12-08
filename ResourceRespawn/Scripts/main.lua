@@ -125,7 +125,7 @@ local function writeRegistration()
         "return {\n",
         '    name = "ResourceRespawn",\n',
         string.format("    display = %q,\n", lang.s("display")),
-        '    version = "2.2.1",\n',
+        '    version = "2.2.2",\n',
         string.format("    description = %q,\n", lang.s("modDescription")),
         "    settings = {\n",
         string.format(
@@ -285,6 +285,15 @@ local traceNow, traceLast = {}, {}
 -- whether each one is in the engine's list at all, telling "the game deleted it" apart
 -- from "the mod could not see it".
 local spawnWatch = {}
+
+-- Nodes this mod spawned, by address -> { cn, x, y, z }. Some resources are re-created by
+-- the game itself whenever their area loads (Tar Graphene is placed by PCG: on the way
+-- back every node of a cluster comes in as a new actor, mined ones included). Coming back
+-- to such a spot, the mod's replacement can land a few seconds BEFORE the game's own node
+-- streams in, and the two then stand stacked on one spot (seen in game 2026-12-08). The
+-- scan uses this to spot that pair afterwards and remove its own node. Class and position
+-- are kept with the address because the engine recycles addresses.
+local ours = {}
 
 local NEAR  = 15000   -- 150m; you can only harvest what is close by
 local NEAR2 = NEAR * NEAR
@@ -621,6 +630,7 @@ local function spawnReplacement(e)
     local newAddr = try(rawAddr, spawned)
     if type(newAddr) == "number" and newAddr ~= 0 then
         locCache[newAddr] = { x = e.x, y = e.y, z = e.z, t = os.time() }
+        ours[newAddr] = { cn = e.cn, x = e.x, y = e.y, z = e.z }
         if traceSub then spawnWatch[newAddr] = { cn = e.cn, scan = ticks } end
     end
 
@@ -731,7 +741,7 @@ local function tick()
     if isNetClient() then
         if not clientMode then
             clientMode = true
-            snapshot, pending, watched, dyingSeen, cells = {}, {}, {}, {}, {}
+            snapshot, pending, watched, dyingSeen, cells, ours = {}, {}, {}, {}, {}, {}
             log("joined a co-op game as a client: respawns are handled by the host's copy of the mod")
         end
         return
@@ -807,6 +817,19 @@ local function tick()
     --    flagged   : gathered but NOT destroyed (loose pickups, slugs, and nodes already
     --                gathered when the save loaded) -> these can be un-flagged in place
     local standing, nearIntact, flagged = {}, {}, {}
+    -- The first healthy node met on each spot this scan, to catch two stacked on one (see
+    -- `ours`): { a = actor, addr = address, mine = spawned by this mod }.
+    local standingBy = {}
+
+    -- Take one of our own replacements back off a spot the game has filled again itself.
+    local function removeOurs(a, addr, name, loc)
+        pcall(function() a:K2_DestroyActor() end)
+        ours[addr], locCache[addr] = nil, nil
+        if cfg.Verbose then
+            log(string.format("removed our %s at (%.0f, %.0f, %.0f) — the game put its own back on that spot",
+                name, loc.X, loc.Y, loc.Z))
+        end
+    end
 
     -- Defined once per scan, not once per actor. The old shape built this closure inside
     -- the loop, so every node in the world cost a throwaway function object every scan.
@@ -903,6 +926,27 @@ local function tick()
         end
         if gathered ~= false then return end
 
+        -- Two healthy nodes on one spot, and one of them is ours: the game brought its own
+        -- back after we had already respawned it. Keep the game's. Two of the game's own
+        -- (a few loose Quartz pairs really do share a position) are left alone.
+        local mine = ours[addr]
+        if mine then
+            local dx, dy, dz = loc.X - mine.x, loc.Y - mine.y, loc.Z - mine.z
+            if mine.cn ~= name or dx * dx + dy * dy + dz * dz > SAME_SPOT2 then
+                ours[addr], mine = nil, nil   -- a recycled address, not our node
+            end
+        end
+        local first = standingBy[key]
+        if not first then
+            standingBy[key] = { a = a, addr = addr, mine = mine ~= nil }
+        elseif mine and not first.mine then
+            removeOurs(a, addr, name, loc)
+            return
+        elseif first.mine and not mine then
+            removeOurs(first.a, first.addr, name, loc)
+            standingBy[key] = { a = a, addr = addr, mine = false }
+        end
+
         standing[key] = true
         dyingSeen[key] = nil   -- intact again: an older "seen breaking" no longer applies
 
@@ -975,6 +1019,9 @@ local function tick()
         local cutoff = now - PRUNE_STALE
         for addr, at in pairs(locCache) do
             if (at.seen or at.t) < cutoff then locCache[addr] = nil end
+        end
+        for addr in pairs(ours) do
+            if not locCache[addr] then ours[addr] = nil end
         end
         -- Same for the remembered spots of a cell nobody has been near for a while. A
         -- cell with a respawn still queued is kept: its key has to mean the same spot
@@ -1232,7 +1279,7 @@ end)
 
 local how = hasModSettings and "SN2ModSettings detected — adjust in the in-game menu"
                            or  "using config.lua — SN2ModSettings not found"
-log("ready v2.2.1 (lang=" .. lang.code .. ", " .. how .. ")")
+log("ready v2.2.2 (lang=" .. lang.code .. ", " .. how .. ")")
 
 do  -- report the settings actually in effect, so a stale menu value is never a mystery
     local s = currentSettings()

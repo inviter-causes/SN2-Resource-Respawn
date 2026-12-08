@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.2
+
+- Fixed: Tar Graphene nodes could end up stacked two on one spot. The game brings them back
+  by itself a couple of minutes after you mine them, and by then the mod's respawn was
+  already standing there. Now the mod takes its own copy away when the game puts one back
+
 ## 2.2.1
 
 - Fixed: when two resources of the same kind sat less than a metre apart, only one of

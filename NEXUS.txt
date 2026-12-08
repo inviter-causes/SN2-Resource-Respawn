@@ -8,6 +8,11 @@ In Subnautica 2, loose pickups and wildlife slowly respawn on their own, but min
 
 Everything is configurable [b]in-game[/b] with [url=https://www.nexusmods.com/subnautica2/mods/523]Mod Settings Lite[/url], or from one small settings file that [url=https://www.nexusmods.com/subnautica2/mods/34]UE4SS Mod Manager[/url] can edit for you with a click. No code knowledge needed.
 
+[size=4][color=#FF4D6D][b]♥ What's new in 2.2.2[/b][/color][/size]
+[list]
+[*][b]Fixed: Tar Graphene nodes stacked two on one spot.[/b] The game brings these back by itself a couple of minutes after you mine them, and by then the mod had usually respawned them already, so you'd get two nodes in one place. Now the mod takes its own copy away when the game puts one back.[/*]
+[/list]
+
 [size=4][color=#FF4D6D][b]♥ What's new in 2.2.1[/b][/color][/size]
 [list]
 [*][b]Fixed: neighbours that share a spot.[/b] When two resources of the same kind sat less than a metre apart, only one of them came back. You'd notice it most with Tar Graphene Deposits, which grow in tight clusters. Now each one respawns on its own.[/*]

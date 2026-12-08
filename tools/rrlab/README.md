@@ -41,8 +41,14 @@ by hand.
   Loose Lithium: `Farmlands_TridentWreck` (~160 m). Axum culture: `TarLake_AxumPOI`.
 - **Hot reload works on UE4SS 4.0.0:** after `deploy.sh`, run a one-line script
   `RestartMod("ResourceRespawn")` through `lab.sh`. No game restart.
-- computer-use: quick LMB clicks reach the game (hand-breakable nodes), a held LMB does
-  not charge the Resonator, and number keys do nothing. Use `p_tool` and `p_break`.
+- computer-use: quick LMB clicks reach the game (hand-breakable nodes) and number keys do
+  nothing (use `p_tool`). A held LMB (`left_mouse_down`, wait 4 s, `left_mouse_up`, no
+  mouse move) DOES charge the Resonator (2026-12-08: broke the Axum cage four times).
+  Tar Graphene / Troilite Deposits show no "Break" prompt with the Creative Sonic
+  Resonator and did not break; use `p_break` for those.
+- RRLab loaded through RR's saved-settings `dofile` trick lives inside RR's Lua state:
+  `RestartMod("ResourceRespawn")` kills it. Give RRLab its own `enabled.txt` and restart
+  the game (the `quit` verb closes it cleanly) so the two reload independently.
 
 ## Scripts
 

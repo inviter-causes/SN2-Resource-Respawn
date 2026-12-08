@@ -1140,6 +1140,101 @@ check("a respawned deposit does not use them",
       got("BeginSpawn") .. " spawns, " .. got("FlushNet") .. " flushes")
 
 --------------------------------------------------------------------------------
+-- 21. The game puts its own node back after ours: ours goes
+--------------------------------------------------------------------------------
+-- Seen in game 2026-12-08 (2.2.1, Tar Graphene node at WetPits): break a node, swim
+-- 600m away, come back. The mod respawned it two scans after the return, then the game's
+-- PCG re-created its own node on the same spot a moment later: two nodes stacked.
+section("21. the game re-creates a node on a spot we refilled: ours is removed")
+
+local GN = "BP_ResourceNode_TarGraphene"
+local function aliveAt(x)
+    local n = 0
+    for _, a in ipairs(world.nodes) do
+        if a.__alive and a.K2_GetActorLocation().X == x then n = n + 1 end
+    end
+    return n
+end
+
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+local g21 = addNode(GN, 1700, 0, 0, false)
+tick(2)
+removeNode(g21)                                -- mined
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)                                        -- our replacement goes in
+local ours21 = spawned[#spawned]
+check("the mined node is respawned", spawnsAt(1700) >= 1 and ours21 and ours21.__alive, spawnsAt(1700))
+reset()
+local game21 = addNode(GN, 1700, 0, 0, false)  -- the game's own copy streams in on top
+tick(2)
+check("ours is removed, the game's own node stays",
+      ours21.__alive == false and game21.__alive == true and aliveAt(1700) == 1,
+      string.format("ours alive=%s, game's alive=%s, nodes on the spot=%d",
+          tostring(ours21.__alive), tostring(game21.__alive), aliveAt(1700)))
+check("nothing is spawned in its place", got("BeginSpawn") == 0, got("BeginSpawn"))
+removeNode(game21)                             -- and the spot still works afterwards
+local s21 = spawnsAt(1700)
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(4)
+check("mining the game's node later still brings it back", spawnsAt(1700) - s21 == 1, spawnsAt(1700) - s21)
+
+-- Same, with the engine listing the game's node before ours.
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+g21 = addNode(GN, 1800, 0, 0, false)
+tick(2)
+removeNode(g21)
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+ours21 = spawned[#spawned]
+game21 = makeActor(GN, 1800, 0, 0, false)
+table.insert(world.nodes, 1, game21)
+tick(2)
+check("in either order: ours goes, the game's stays",
+      ours21.__alive == false and game21.__alive == true and aliveAt(1800) == 1,
+      string.format("ours alive=%s, game's alive=%s", tostring(ours21.__alive), tostring(game21.__alive)))
+
+-- Two of the game's own nodes on one position are not ours to touch.
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+local p1 = addNode("BP_WorldPopSpawnedQuartz", 1900, 0, 0, false)
+local p2 = addNode("BP_WorldPopSpawnedQuartz", 1900, 0, 0, false)
+tick(4)
+check("two of the game's own on one spot are left alone",
+      p1.__alive and p2.__alive and got("Destroy") == 0, got("Destroy") .. " destroyed")
+
+-- A recycled address: an actor of ours is gone, and the engine hands its address to a
+-- different node elsewhere. That node must not count as ours.
+quiesce()
+world.nodes  = {}
+world.player = { X = 0, Y = 0, Z = 0 }
+g21 = addNode(GN, 2000, 0, 0, false)
+tick(2)
+removeNode(g21)
+tick(2)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+ours21 = spawned[#spawned]
+removeNode(ours21)                             -- ours is mined and gone
+tick(1)
+local reuse = makeActor(GN, 2300, 0, 0, false) -- a game node elsewhere gets its address
+reuse.__addr = ours21.__addr
+local twin = makeActor(GN, 2300, 0, 0, false)  -- with a game twin on the same spot
+world.nodes[#world.nodes + 1] = twin
+world.nodes[#world.nodes + 1] = reuse
+reset()
+tick(2)
+check("a recycled address elsewhere is not mistaken for ours",
+      reuse.__alive and twin.__alive and got("Destroy") == 0, got("Destroy") .. " destroyed")
+
+--------------------------------------------------------------------------------
 section("summary")
 realprint(string.format("  %d passed, %d failed", passes, failures))
 

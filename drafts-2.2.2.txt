@@ -1,0 +1,32 @@
+Release kit for Resource Respawn 2.2.2 (Nexus mods/420), written 2026-12-08.
+Bon อัปโหลดและโพสต์เอง (agent ไม่อัปโหลดไฟล์ขึ้น Nexus). ลบไฟล์นี้ทิ้งเมื่อ 2.2.2 ขึ้นแล้ว
+
+==============================================================================
+1) อัปโหลดไฟล์ (Files > Manage > "Update existing file" + "Archive existing file")
+==============================================================================
+File:         ResourceRespawn-2.2.2.zip   (อยู่ใน repo root, 24,457 bytes)
+sha256:       7b0827ebcf3773b670274ef50d93c4138a554423cbb45b46ec47558b4396c026
+File name:    Resource Respawn 2.2.2
+File version: 2.2.2          (ช่องนี้ตั้งเวอร์ชันของมอดเป็น 2.2.2 ไปด้วย)
+Category:     Main file, แทน "Resource Respawn 2.2.1"
+Requirement:  เหมือนเดิม (UE4SS - Subnautica 2, min 4.0.0, max Latest)
+File description:
+
+Fixes Tar Graphene nodes ending up stacked two on one spot. Needs UE4SS 4.0.0 on Tar Trek.
+
+==============================================================================
+2) Changelog for version 2.2.2 (หนึ่งบรรทัดต่อหนึ่งข้อ)
+==============================================================================
+Fixed: Tar Graphene nodes could end up stacked two on one spot. The game brings them back by itself a couple of minutes after you mine them, and by then the mod's respawn was already standing there. Now the mod takes its own copy away when the game puts one back
+
+==============================================================================
+3) หน้า Description
+==============================================================================
+วาง NEXUS.txt ทั้งไฟล์ได้เลย ที่เปลี่ยนมีแค่กล่อง "What's new in 2.2.2" ที่เพิ่มไว้เหนือ
+"What's new in 2.2.1"
+
+==============================================================================
+4) Sticky post: เพิ่มบรรทัดนี้ไว้บนสุดของโพสต์ปักหมุด 2.2.1 (หรือโพสต์เป็นคอมเมนต์ใหม่)
+==============================================================================
+
+Update: 2.2.2 is out. It fixes Tar Graphene nodes ending up stacked two on one spot. I also checked the Axum Bacterial Culture in game on 2.2.1 and it came back every time, so if yours doesn't, tell me where it is and I'll take a look. ♥

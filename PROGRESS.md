@@ -1,8 +1,67 @@
 # Progress / Handoff
 
-Last updated: 2026-12-06
+Last updated: 2026-12-08
 
-## 2.2.1 READY, NOT RELEASED (2026-12-06). Bon uploads it; the kit is `drafts-2.2.1.txt`
+## 2.2.2 READY, NOT RELEASED (2026-12-08). Bon uploads it; the kit is `drafts-2.2.2.txt`
+
+- **Why:** Bogdanmed1993 (Nexus, 7 Dec 7:31PM) wrote "The Axum bacterial colony does not
+  spawn". Bon asked (2026-12-08) to reply, then test in game and fix everything still open
+  in one go, with the timer at 5 s (left at 5 s on purpose: "so I can see it").
+- **Reply posted by the agent on Bon's request** (8 Dec): asks for version / UE4SS, whether
+  it was harvested after installing, and whether they stayed within 150 m. Waiting.
+- **Axum on 2.2.1, real Resonator, Creative world, `TarLake_AxumPOI` cage at
+  (-237704,327016,-62152): NO BUG FOUND.** Break near: queued, respawned 5 s later.
+  Break the respawned one: same. Break, go 600 m away, come back: the game streams in the
+  gathered husk and RR restores it in place; breakable again. Every break dropped a
+  `BP_AxumBioprintCulture_C` pickup (4 for 4). The game files hold only one cage class,
+  `BP_AxumBioprintCulture_Cage_C`, which `axumbioprint` matches.
+- **Bug found and fixed (the 2.2.2 change): Tar Graphene nodes stack two on one spot.**
+  `BP_ResourceNode_TarGraphene_C` is brought back by the game itself roughly 2-3 minutes
+  after it is mined (seen twice: 2 min 15 s and 2 min 40 s), and on area reload every node
+  of a cluster comes back as a new actor. RR's replacement is already standing there by
+  then (default timer 120 s), so the spot ends up with two nodes. Reproduced at WetPits:
+  two nodes at exactly (-287915,348163,-42952).
+  - **Fix (`main.lua`):** `ours` = address -> {cn, x, y, z} of every node RR spawned. In the
+    scan, the first healthy node per spot key goes into `standingBy`; a second one on the
+    same key where exactly one of the two is ours -> ours is destroyed (`removeOurs`, Verbose
+    line "removed our ... the game put its own back on that spot"). Two of the game's own
+    (real 0 cm Quartz pairs) are left alone. Class + position are checked against the
+    record, so a recycled address is not taken for ours. `ours` is pruned with locCache and
+    cleared in client mode.
+  - **Verified in game after the fix:** two spots, each "removed our ..." when the game's
+    node arrived, one node left on the spot (the game's id).
+  - **Tests: 126** (88 main, 35 catalog, 3 config), `RESULT: OK`. New section 21, 7 checks.
+    With the fix switched off 3 of them fail.
+  - The old stacked pair at -287915 from before the fix stays in that test world (RR was
+    restarted in between, so it no longer knew which one was its own). Test world only,
+    never saved.
+- **Also checked:** Tar Graphene node, break / leave 600 m / come back: comes back (this is
+  mrnewbieboob's case; it works on 2.2.1). Rebar Clump: not seen at 4 more Axum ruin
+  goto points (PowerPlant_LowerArea, RootCanyons_ControlRoom, SparsePlains_AxumGhostTown,
+  ObservatoryIsland_Observatory).
+- **Could not do:** a real break of a Troilite Deposit or a Tar Graphene Deposit. With the
+  Creative toolbar's Sonic Resonator their prompt has no "Break" (the Axum's does), and
+  several 4-6 s charges did nothing. Probably needs the upgraded (Feedback) Resonator.
+  Both stay tested with simulated breaks only (plus Bon's own real test of the graphene
+  deposits on 2026-12-05). Clam lithium (optional toggle offered to Fe1eNinamu24): no clam
+  location known, not looked for; still open.
+- **Game folder now:** RR **2.2.2** (= repo, Verbose off, no Trace), saved menu timer
+  **5 s** (Bon's choice), `ue4ss/Mods/RRLab` installed with `enabled.txt` (dev only:
+  delete the folder once the game is closed). The game was left running in the unsaved
+  Creative test world for Bon.
+- **After Bon uploads:** check the live page, tag `v2.2.2`, AGENTS.md "v2.2.1" to "v2.2.2",
+  hub STATUS entry, delete `drafts-2.2.2.txt`, remove RRLab from the game folder.
+- **Traps met today:** (1) RRLab loaded through the saved-settings `dofile` trick lives
+  inside RR's Lua state, so `RestartMod("ResourceRespawn")` kills it. Give RRLab its own
+  `enabled.txt` and restart the game instead. (2) Chrome in front of the game blocks
+  computer-use clicks; the lab's `quit` verb closes the game cleanly. (3) A held LMB
+  (`left_mouse_down`, wait 4 s, `left_mouse_up`) DOES charge the Resonator now, at least on
+  the Axum. (4) Writing `p_cfg.lua` and running it right away can run the old copy; wait
+  a second or check the output.
+- `v2.2.1` tag added on d7bb6db (the released 2.2.1). `drafts-2.2.1.txt` deleted.
+
+
+## 2.2.1 (released 2026-12-06, live on Nexus)
 
 - **What it fixes:** two resources of one class inside the same 1 m cell were tracked as
   one spot (see "Open after Bon's test" below for the diagnosis). Bon said to go ahead
