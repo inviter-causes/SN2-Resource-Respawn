@@ -4,29 +4,36 @@ Bon อัปโหลดและโพสต์เอง (agent ไม่อ�
 ==============================================================================
 1) อัปโหลดไฟล์ (Files > Manage > "Update existing file" + "Archive existing file")
 ==============================================================================
-File:         ResourceRespawn-2.2.2.zip   (อยู่ใน repo root, 24,457 bytes)
-sha256:       7b0827ebcf3773b670274ef50d93c4138a554423cbb45b46ec47558b4396c026
+File:         ResourceRespawn-2.2.2.zip   (อยู่ใน repo root, 24,830 bytes)
+sha256:       802ca6778019d0bf7deac2a00edea5fdb2128a98de6ed8beb1a814df6efb64ea
 File name:    Resource Respawn 2.2.2
 File version: 2.2.2          (ช่องนี้ตั้งเวอร์ชันของมอดเป็น 2.2.2 ไปด้วย)
 Category:     Main file, แทน "Resource Respawn 2.2.1"
 Requirement:  เหมือนเดิม (UE4SS - Subnautica 2, min 4.0.0, max Latest)
 File description:
 
-Fixes Tar Graphene nodes ending up stacked two on one spot. Needs UE4SS 4.0.0 on Tar Trek.
+Fixes Tar Graphene nodes ending up stacked two on one spot, and adds a Great Jaw Lithium switch (off by default). Needs UE4SS 4.0.0 on Tar Trek.
 
 ==============================================================================
 2) Changelog for version 2.2.2 (หนึ่งบรรทัดต่อหนึ่งข้อ)
 ==============================================================================
 Fixed: Tar Graphene nodes could end up stacked two on one spot. The game brings them back by itself a couple of minutes after you mine them, and by then the mod's respawn was already standing there. Now the mod takes its own copy away when the game puts one back
+New: Great Jaw Lithium switch, off by default. Turn it on to have the Lithium pearls inside the Great Jaw (the giant clam by the Cicada wreck) respawn on your timer too. The game already brings them back by itself, slowly (thanks Fe1eNinamu24 for asking)
 
 ==============================================================================
 3) หน้า Description
 ==============================================================================
-วาง NEXUS.txt ทั้งไฟล์ได้เลย ที่เปลี่ยนมีแค่กล่อง "What's new in 2.2.2" ที่เพิ่มไว้เหนือ
-"What's new in 2.2.1"
+วาง NEXUS.txt ทั้งไฟล์ได้เลย ที่เปลี่ยนคือกล่อง "What's new in 2.2.2" ที่เพิ่มไว้เหนือ
+"What's new in 2.2.1" และบรรทัดรายการสวิตช์ (เพิ่ม Great Jaw Lithium ต่อท้าย)
 
 ==============================================================================
 4) Sticky post: เพิ่มบรรทัดนี้ไว้บนสุดของโพสต์ปักหมุด 2.2.1 (หรือโพสต์เป็นคอมเมนต์ใหม่)
 ==============================================================================
 
-Update: 2.2.2 is out. It fixes Tar Graphene nodes ending up stacked two on one spot. I also checked the Axum Bacterial Culture in game on 2.2.1 and it came back every time, so if yours doesn't, tell me where it is and I'll take a look. ♥
+Update: 2.2.2 is out. It fixes Tar Graphene nodes ending up stacked two on one spot, and there's a new Great Jaw Lithium switch (off by default) for the giant clam. I also checked the Axum Bacterial Culture in game on 2.2.1 and it came back every time, so if yours doesn't, tell me where it is and I'll take a look. ♥
+
+==============================================================================
+5) ตอบ Fe1eNinamu24 (ใต้คอมเมนต์ 7 Dec "aside from the lithium in the giant clams") หลัง 2.2.2 ขึ้นแล้ว
+==============================================================================
+
+2.2.2 is up and has a new Great Jaw Lithium switch for the clam. It's off by default since the game brings those back by itself, just slowly, so turn it on in the menu if you want them on your timer. Let me know how it works for you!

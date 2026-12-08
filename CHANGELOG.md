@@ -5,6 +5,9 @@
 - Fixed: Tar Graphene nodes could end up stacked two on one spot. The game brings them back
   by itself a couple of minutes after you mine them, and by then the mod's respawn was
   already standing there. Now the mod takes its own copy away when the game puts one back
+- New: Great Jaw Lithium switch, off by default. Turn it on to have the Lithium pearls inside
+  the Great Jaw (the giant clam by the Cicada wreck) respawn on your timer too. The game
+  already brings them back by itself, slowly (thanks Fe1eNinamu24 for asking)
 
 ## 2.2.1
 

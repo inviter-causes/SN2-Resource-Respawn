@@ -85,7 +85,7 @@ def check_mod_manager_view() -> int:
         depth = max(depth + code.count("{") - code.count("}"), 0)
 
     expected = {"Enabled", "RespawnSeconds", "RefillOnLoad", "Titanium", "Copper", "Quartz",
-                "Salt", "WaterSlug", "Lead", "Silver", "Sulfur", "Gold", "Lithium",
+                "Salt", "WaterSlug", "Lead", "Silver", "Sulfur", "Gold", "Lithium", "GreatJawLithium",
                 "Atacamite", "Celestine", "ConduitCrystal", "CreatureEnamel", "TarGraphene", "AxumCulture",
                 "Troilite", "RebarClump"}
     failures = 0

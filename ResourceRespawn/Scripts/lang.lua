@@ -45,6 +45,7 @@ strings.en = {
         Sulfur         = { title = "Sulfur",          desc = "Strong Acid, Repair Tool, advanced wiring. Volcanic / thermal-vent zones." },
         Gold           = { title = "Gold",            desc = "Thermal Plant and advanced wiring. Hot zones (needs heat resistance); often near Sulfur." },
         Lithium        = { title = "Lithium",         desc = "Smelts into Plasteel ingots for depth modules. Needed to dive past 300m." },
+        GreatJawLithium = { title = "Great Jaw Lithium", desc = "Lithium pearls inside the Great Jaw, the giant clam by the Cicada wreck. Off by default: the game brings these back by itself, slowly." },
         Atacamite      = { title = "Atacamite",       desc = "Green crystal for Mangalloy ingot. Harvested with a Sonic Resonator." },
         Celestine      = { title = "Celestine",       desc = "Source of Strontium; used for the Tadpole Depth Module Mk.1." },
         ConduitCrystal = { title = "Conduit Crystal", desc = "Bioscanner and Advanced/Entangled Battery. Found below the Karakorum Power Plant." },

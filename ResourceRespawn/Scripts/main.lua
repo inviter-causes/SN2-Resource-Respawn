@@ -19,10 +19,10 @@ end
 
 -- Default on/off for one resource from config.lua: top level first, then the old nested
 -- table, then on.
-local function cfgResource(key)
+local function cfgResource(key, default)
     local v = cfg[key]
     if v == nil and type(cfg.Resources) == "table" then v = cfg.Resources[key] end
-    if v == nil then v = true end
+    if v == nil then v = (default ~= false) end   -- RESOURCES entry's own default, else on
     return v
 end
 
@@ -64,6 +64,12 @@ local RESOURCES = {
     -- "lithium_" skips LithiumPearl (Clamthulu). Tar Trek's loose pieces are
     -- BP_WorldPopSpawnedLithiumLoose_C, which "lithium_" does not reach.
     { key = "Lithium",   sub = "lithium_", subs = { "lithiumloose" }, group = "Medium" },
+    -- The Great Jaw's pearls (BP_ResourceDeposit_LithiumPearl_ClamthuluOnly_C, 15 of them
+    -- inside the one Great Jaw by the Cicada wreck). Left out until 2.2.2; now its own
+    -- switch, OFF by default: they belong to a creature, and the game respawns them itself
+    -- (its data says 600 s). Asked for by Fe1eNinamu24, 2026-12-07.
+    -- default = false: the switch starts off (menu default, and when config.lua lacks it).
+    { key = "GreatJawLithium", sub = "lithiumpearl", group = "Medium", default = false },
     -- Rare
     { key = "Atacamite",      sub = "atacamite",   group = "Rare" },
     { key = "Celestine",      sub = "celestine",   group = "Rare" },
@@ -159,8 +165,8 @@ local function writeRegistration()
         else
             parts[#parts + 1] = string.format(
                 '        { key=%q, title=%q, description=%q,'
-                .. ' type="toggle", default=true, enabled_by="Enabled" },\n',
-                r.key, title, desc)
+                .. ' type="toggle", default=%s, enabled_by="Enabled" },\n',
+                r.key, title, desc, tostring(r.default ~= false))
         end
     end
 
@@ -221,7 +227,7 @@ local function currentSettings()
     if enabled then
         for _, r in ipairs(RESOURCES) do
             if r.supported ~= false then
-                if pick(r.key, cfgResource(r.key)) then
+                if pick(r.key, cfgResource(r.key, r.default)) then
                     count = count + 1
                     active[#active + 1] = { sub = r.sub, seconds = seconds }
                     for _, extra in ipairs(r.subs or {}) do

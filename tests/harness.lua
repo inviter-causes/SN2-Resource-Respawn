@@ -929,6 +929,43 @@ tick(2)
 world.player = { X = 0, Y = 0, Z = 0 }
 check("the Clamthulu-only Lithium Pearl is still left alone", spawnsAt(15400) == 0, spawnsAt(15400) .. " spawns")
 
+-- 2.2.2: the Great Jaw's pearls have their own switch, OFF unless the player turns it on.
+do
+    local f = assert(realopen("./ue4ss/Mods/SN2ModSettings/registrations/ResourceRespawn.lua", "r"))
+    local reg = f:read("a") f:close()
+    local line = reg:match('[^\n]*key="GreatJawLithium"[^\n]*') or ""
+    check("the menu lists Great Jaw Lithium, off by default",
+          line:find("default=false", 1, true) ~= nil, line ~= "" and line or "not in the menu")
+    local tline = reg:match('[^\n]*key="Titanium"[^\n]*') or ""
+    check("other resources still default to on", tline:find("default=true", 1, true) ~= nil, tline)
+end
+writeSavedRaw("return { Enabled = true, RespawnSeconds = 15, GreatJawLithium = true }\n")
+CLOCK.t = CLOCK.t + 60
+world.player = { X = 15600, Y = 0, Z = 0 }
+tick(2)
+local pearl18b = addNode("BP_ResourceDeposit_LithiumPearl_ClamthuluOnly", 15800, 0, 0, false)
+tick()
+pearl18b.bHasBeenGathered = true
+tick()
+removeNode(pearl18b)
+tick()
+CLOCK.t = CLOCK.t + 16
+tick(2)
+check("switched on: a mined Great Jaw pearl comes back", spawnsAt(15800) == 1, spawnsAt(15800) .. " spawns")
+local li18 = addNode("BP_ResourceDeposit_Lithium_Medium", 16000, 0, 0, false)
+tick()
+li18.bHasBeenGathered = true
+tick()
+removeNode(li18)
+tick()
+CLOCK.t = CLOCK.t + 16
+tick(2)
+check("ordinary Lithium still respawns under its own switch", spawnsAt(16000) == 1, spawnsAt(16000) .. " spawns")
+world.player = { X = 0, Y = 0, Z = 0 }
+writeSaved(15)
+CLOCK.t = CLOCK.t + 60
+tick(2)
+
 --------------------------------------------------------------------------------
 -- 19. Two nodes of one class inside the same 1m cell are two spots
 --------------------------------------------------------------------------------

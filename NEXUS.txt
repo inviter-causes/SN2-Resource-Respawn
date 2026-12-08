@@ -11,6 +11,7 @@ Everything is configurable [b]in-game[/b] with [url=https://www.nexusmods.com/su
 [size=4][color=#FF4D6D][b]♥ What's new in 2.2.2[/b][/color][/size]
 [list]
 [*][b]Fixed: Tar Graphene nodes stacked two on one spot.[/b] The game brings these back by itself a couple of minutes after you mine them, and by then the mod had usually respawned them already, so you'd get two nodes in one place. Now the mod takes its own copy away when the game puts one back.[/*]
+[*][b]New: Great Jaw Lithium switch.[/b] The Lithium pearls inside the Great Jaw (the giant clam by the Cicada wreck) can now respawn on your timer too. It is off by default, because the game already brings them back by itself, just slowly. Turn it on in the menu if you farm the clam. (Thanks Fe1eNinamu24 for asking!)[/*]
 [/list]
 
 [size=4][color=#FF4D6D][b]♥ What's new in 2.2.1[/b][/color][/size]
@@ -62,7 +63,7 @@ And everything from 2.0 still holds: deposits, loose pickups and water slugs all
 [*]Every gathered resource respawns after a cooldown you choose[/*]
 [*]One global respawn-time slider (5s–10min, default 120s)[/*]
 [*]Refill on load: spots emptied in an earlier session refill about 15s after you get near them[/*]
-[*]Per-resource on/off toggles: Titanium, Copper, Quartz, Salt, Water Slug, Lead, Silver, Sulfur, Gold, Lithium, Atacamite, Celestine, Conduit Crystal, Creature Enamel, Tar Graphene, Rebar Clump, Axum Bacterial Culture and Troilite (those last two are normally finite; this mod lets them respawn)[/*]
+[*]Per-resource on/off toggles: Titanium, Copper, Quartz, Salt, Water Slug, Lead, Silver, Sulfur, Gold, Lithium, Atacamite, Celestine, Conduit Crystal, Creature Enamel, Tar Graphene, Rebar Clump, Axum Bacterial Culture and Troilite (those last two are normally finite; this mod lets them respawn), plus Great Jaw Lithium (off by default)[/*]
 [*]Auto-detected language (English included; built so other languages are easy to add)[/*]
 [/list]
 

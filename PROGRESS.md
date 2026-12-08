@@ -67,6 +67,48 @@ Last updated: 2026-12-08
   a second or check the output.
 - `v2.2.1` tag added on d7bb6db (the released 2.2.1). `drafts-2.2.1.txt` deleted.
 
+### Later on 2026-12-08: Great Jaw Lithium switch, icon preview, upgraded Resonator
+
+- **Great Jaw Lithium switch (in 2.2.2):** RESOURCES entry `GreatJawLithium`, sub
+  `lithiumpearl`, `default = false`. New per-entry `default` field: `cfgResource(key,
+  default)` and the menu registration use it (every other switch still defaults on).
+  config.lua / lang.lua entries; `tests/run.py` expects the new Mod Manager setting.
+  Tests 130 (92 main): 4 new checks in section 18 (menu default off, others still on,
+  switched on -> pearl respawns, ordinary Lithium unaffected); dropping the default
+  fails 4 checks. **In game** (switch on in the saved menu file, Great Jaw): simulated
+  break (`p_break`) of the pearl at (-345607,465571,-10223) -> queued, respawned 5 s
+  later, exactly one pearl on the spot, targetable. A real break could not be done (see
+  below).
+- **Tests ran in `savegame_12`:** it is the Creative world started this morning (it
+  autosaves; the earlier "never saved" was wrong). It was the latest save, so Bon's "use
+  the latest save" = this world. All saves copied first to
+  `%LOCALAPPDATA%/Subnautica2/Saved/SaveGames_backup_2026-12-08_preRRtest` (19 files).
+- **Upgraded Resonator:** `BP_SonicResonatorV2_C` (item `DA_SonicResonatorV2_ItemType`)
+  was already in toolbar slot 7 of that world. There is no separate "Feedback Resonator"
+  item in the game files. V2 breaks the Axum cage at once, but neither V1 nor V2 breaks a
+  Troilite Deposit, a Tar Graphene Deposit or a Great Jaw pearl from 2 m with 4-6 s
+  charges: those show only their name, no "Break ..." prompt (the Axum shows "Break Axum
+  Bacterial Culture"). With the multitool the pearl says "Requires Sonic Resonator".
+  Mouse input was fine (checked on the Axum). Unknown what is missing (aim point, range,
+  charge, or something only a real mouse does). Easiest next step: Bon blasts one by hand
+  while the agent reads the log once afterwards.
+- **Tar Graphene icon preview (NOT in the mod, Bon only asked):** `DA_TarGraphene_ItemType`
+  `.Thumbnail` points at the missing
+  `/Game/Utility/Editor/IconBaker/IconTextures/IconBaker_Resources/T_Resource_TarGraphene_01a_Icon`.
+  Repointing it works from Lua: `ksl:Conv_SoftObjPathToSoftObjRef(ksl:MakeSoftObjectPath(
+  path))` assigned to `it.Thumbnail` (the soft-pointer userdata has no methods of its own;
+  `ksl:Conv_SoftObjectReferenceToString` reads it). Target:
+  `T_Resource_Placeholder_TarGraphene_Loose_Icon` (shipped, 256x256, transparent). After
+  closing and reopening the inventory every white box showed the crystal on the blue
+  circle like other items; it is dark (black-purple). Lab scripts `p_ithumb3.lua` (read)
+  and `p_ithumb4.lua` (set) are in the game's RRLab folder only. To export a texture to
+  PNG: render target + canvas + `ExportRenderTarget` works; `ExportTexture2D` writes 0
+  bytes (no source data in a shipping build). Saved preview:
+  `%TEMP%/claude/s/937044542066/scratchpad/tg_placeholder_rt.png`.
+- **Game state:** RR 2.2.2 with the switch (= repo), saved menu: timer 5 s and
+  `GreatJawLithium = true` (left on so Bon can see it), icon change in memory until the
+  game closes, RRLab still installed.
+
 
 ## 2.2.1 (released 2026-12-06, live on Nexus)
 

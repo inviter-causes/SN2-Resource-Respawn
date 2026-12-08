@@ -37,6 +37,8 @@ return {
     Gold = true,
     -- Lithium (not the Clamthulu Lithium Pearl)
     Lithium = true,
+    -- Lithium pearls inside the Great Jaw (giant clam). Off by default: the game respawns them itself
+    GreatJawLithium = false,
     -- Atacamite
     Atacamite = true,
     -- Celestine
