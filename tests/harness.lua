@@ -135,6 +135,9 @@ end
 
 StaticFindObject = function(path)
     bump("StaticFindObject")
+    -- The icon fix looks up one item data asset (section 23).
+    if world.iconItem and path == world.iconItem.__path then return world.iconItem end
+    if path:find("ItemType", 1, true) then return nil end
     return { __class = true, __path = path }
 end
 
@@ -180,7 +183,15 @@ package.loaded["UEHelpers"] = {
     end,
     GetWorldContextObject = function() return { __wco = true } end,
     GetKismetSystemLibrary = function()
-        return { IsServer = function() bump("IsServer") return not world.netClient end }
+        return {
+            IsServer = function() bump("IsServer") return not world.netClient end,
+            -- Soft pointers for the icon fix (section 23): a ref is { path = "..." }.
+            Conv_SoftObjectReferenceToString = function(_, ref)
+                return { ToString = function() return ref and ref.path or "" end }
+            end,
+            MakeSoftObjectPath = function(_, p) return { p = p } end,
+            Conv_SoftObjPathToSoftObjRef = function(_, sp) return { path = sp.p } end,
+        }
     end,
     -- Every pawn in the game: the local player first, then anyone else.
     GetAllPlayers = function()
@@ -207,6 +218,13 @@ print = function(...)
     local parts = {}
     for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
     logs[#logs + 1] = table.concat(parts, " ")
+end
+
+-- Synchronous asset load: only the paths a test lists in world.assets exist.
+LoadAsset = function(path)
+    bump("LoadAsset")
+    if world.assets and world.assets[path] then return { IsValid = function() return true end } end
+    return nil
 end
 
 local TICK
@@ -1390,6 +1408,54 @@ tick(3)
 check("an all-zero id is left out of the record", got("GatherForEach") == 0 and world.gatherStates["0,0,0,0"] == 1,
       got("GatherForEach") .. " lookups")
 world.gatherStates = nil
+
+--------------------------------------------------------------------------------
+-- 23. The Tar Graphene icon points at a file the game does not ship
+--------------------------------------------------------------------------------
+section("23. missing Tar Graphene icon")
+
+local ICON_ITEM = "/Game/Data/ItemType/Resource/DA_TarGraphene_ItemType.DA_TarGraphene_ItemType"
+local ICON_BAD  = "/Game/Utility/Editor/IconBaker/IconTextures/IconBaker_Resources/T_Resource_TarGraphene_01a_Icon.T_Resource_TarGraphene_01a_Icon"
+local ICON_GOOD = "/Game/Utility/Editor/IconBaker/IconTextures/IconBaker_Resources/T_Resource_Placeholder_TarGraphene_Loose_Icon.T_Resource_Placeholder_TarGraphene_Loose_Icon"
+local function iconItem(path)
+    local it = { __path = ICON_ITEM, Thumbnail = { path = path } }
+    it.IsValid = function() return true end
+    return it
+end
+quiesce()
+world.player = { X = 0, Y = 0, Z = 0 }
+
+world.iconItem = iconItem(ICON_BAD)
+world.assets   = { [ICON_GOOD] = true }
+CLOCK.t = CLOCK.t + 120
+tick(2)
+check("missing icon: the item now points at the game's crystal picture",
+      world.iconItem.Thumbnail.path == ICON_GOOD, world.iconItem.Thumbnail.path)
+
+world.iconItem.Thumbnail = { path = ICON_BAD }   -- the item data was loaded again
+reset()
+CLOCK.t = CLOCK.t + 120
+tick(2)
+check("after the item data is loaded again, it is fixed again",
+      world.iconItem.Thumbnail.path == ICON_GOOD, world.iconItem.Thumbnail.path)
+check("the missing file is not loaded again to find out", got("LoadAsset") == 1,
+      got("LoadAsset") .. " loads (1 expected: the placeholder)")
+
+-- A game patch ships an icon (which means a restart, so the mod starts fresh): the item
+-- points at a file that exists, and it must be left alone.
+local ICON_PATCHED = "/Game/Utility/Editor/IconBaker/IconTextures/IconBaker_Resources/T_Resource_TarGraphene_Icon.T_Resource_TarGraphene_Icon"
+world.iconItem = iconItem(ICON_PATCHED)
+world.assets   = { [ICON_GOOD] = true, [ICON_PATCHED] = true }
+CLOCK.t = CLOCK.t + 120
+tick(2)
+check("once the game ships its own icon it is left alone",
+      world.iconItem.Thumbnail.path == ICON_PATCHED, world.iconItem.Thumbnail.path)
+
+world.iconItem = nil                                     -- item not loaded (main menu)
+CLOCK.t = CLOCK.t + 120
+local okI = pcall(tick, 2)
+check("with the item not loaded nothing happens and nothing breaks", okI, "tick raised an error")
+world.assets = nil
 
 --------------------------------------------------------------------------------
 section("summary")

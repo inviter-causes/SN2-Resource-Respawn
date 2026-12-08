@@ -12,6 +12,7 @@ Everything is configurable [b]in-game[/b] with [url=https://www.nexusmods.com/su
 [list]
 [*][b]Fixed: Tar Graphene nodes stacked two on one spot.[/b] The game brings these back by itself a couple of minutes after you mine them, and by then the mod had usually respawned them already, so you'd get two nodes in one place. Now the mod takes its own copy away when the game puts one back.[/*]
 [*][b]Scanner Station: respawned spots should show up again.[/b] The station reads the game's own list of resource spots, and a respawned spot stayed marked as mined there. Now the mod puts the spot back on that list as "there", which also means a respawned spot now stays there after you save and reload. I haven't been able to check it with a real Scanner Station yet, so please tell me if your station shows respawned spots. (Thanks Fe1eNinamu24 for the report!)[/*]
+[*][b]Fixed: the white square instead of the Tar Graphene icon.[/b] The game points the icon at a picture file it doesn't ship. The mod now uses the Tar Graphene crystal picture the game does have, and steps aside as soon as a game update adds the real icon.[/*]
 [*][b]New: Great Jaw Lithium switch.[/b] The Lithium pearls inside the Great Jaw (the giant clam by the Cicada wreck) can now respawn on your timer too. It is off by default, because the game already brings them back by itself, just slowly. Turn it on in the menu if you farm the clam. (Thanks Fe1eNinamu24 for asking!)[/*]
 [/list]
 

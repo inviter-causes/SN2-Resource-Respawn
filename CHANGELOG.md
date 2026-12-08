@@ -11,6 +11,9 @@
   Mined again, the game marks it as mined itself. Bonus: a respawned spot now stays there
   after you save and reload. Not checked with a real Scanner Station yet, reports welcome
   (thanks Fe1eNinamu24 for the report)
+- Fixed: Tar Graphene showed a white square instead of its icon in the inventory. The game
+  points it at a picture file it does not ship; the mod now uses the crystal picture the
+  game does ship, and leaves it alone once a game update adds the real icon
 - New: Great Jaw Lithium switch, off by default. Turn it on to have the Lithium pearls inside
   the Great Jaw (the giant clam by the Cicada wreck) respawn on your timer too. The game
   already brings them back by itself, slowly (thanks Fe1eNinamu24 for asking)

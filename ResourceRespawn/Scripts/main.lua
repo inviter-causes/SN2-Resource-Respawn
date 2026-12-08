@@ -792,6 +792,56 @@ end
 
 -- Every actor touched below comes from THIS scan's list. Nothing that outlives the scan
 -- holds an actor — that is what crashed the game when an area unloaded.
+-- ===== Missing item icons (2.2.2) =====
+-- Tar Trek's Tar Graphene item points its icon at a texture the game does not ship
+-- (T_Resource_TarGraphene_01a_Icon: "does not exist on disk" in the game log), so it shows
+-- as a white square in the inventory. Of the 372 item types checked in game on 2026-12-08
+-- it is the only one. The game does ship a picture of the crystal under another name, so
+-- the item is pointed at that one. Only while the original is missing: once the game ships
+-- its own icon, this leaves it alone. Checked once a minute, because the item data can be
+-- unloaded and loaded again, which would bring the white square back.
+local ICON_FIXES = {
+    {
+        item   = "/Game/Data/ItemType/Resource/DA_TarGraphene_ItemType.DA_TarGraphene_ItemType",
+        target = "/Game/Utility/Editor/IconBaker/IconTextures/IconBaker_Resources/"
+              .. "T_Resource_Placeholder_TarGraphene_Loose_Icon.T_Resource_Placeholder_TarGraphene_Loose_Icon",
+        name   = "Tar Graphene",
+    },
+}
+local ICON_EVERY  = 60    -- seconds between checks
+local iconNext    = 0
+local iconMissing = {}    -- original icon path -> true (missing) / false (the game has it)
+
+local function rawIsValid(o) return o:IsValid() end
+local function validObj(o) return o ~= nil and try(rawIsValid, o) == true end
+
+local function fixIcon(f)
+    local it = StaticFindObject(f.item)
+    if not validObj(it) then return end                  -- not loaded yet; next time
+    local k = UEHelpers.GetKismetSystemLibrary()
+    local cur = k:Conv_SoftObjectReferenceToString(it.Thumbnail):ToString()
+    if cur == f.target or cur == "" then return end
+    if iconMissing[cur] == nil then
+        -- Load it once to find out. A missing file only logs a warning in the game log.
+        local okL, obj = pcall(LoadAsset, cur)
+        iconMissing[cur] = not (okL and validObj(obj))
+        if not iconMissing[cur] then
+            log(f.name .. " icon: the game has its own picture now, left alone")
+        end
+    end
+    if not iconMissing[cur] then return end
+    local okT, tex = pcall(LoadAsset, f.target)
+    if not (okT and validObj(tex)) then return end      -- placeholder gone too: do nothing
+    it.Thumbnail = k:Conv_SoftObjPathToSoftObjRef(k:MakeSoftObjectPath(f.target))
+    log(f.name .. " icon: the game's own file is missing, using its other crystal picture")
+end
+
+local function fixIcons(now)
+    if now < iconNext then return end
+    iconNext = now + ICON_EVERY
+    for _, f in ipairs(ICON_FIXES) do pcall(fixIcon, f) end
+end
+
 local function tick()
     local s = currentSettings()
     if not s.enabled then return end
@@ -804,6 +854,9 @@ local function tick()
     -- Cheapest possible early out: the skipped fires must not touch the engine at all.
     wakes = wakes + 1
     if (wakes % scanStride(s)) ~= 0 then return end
+
+    -- Local UI only, so it runs on a co-op client too.
+    fixIcons(os.time())
 
     -- Co-op client: stand aside entirely (see isNetClient). Everything remembered is
     -- dropped too. It describes a world this machine does not own, and must not fire later

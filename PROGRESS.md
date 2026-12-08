@@ -165,6 +165,19 @@ Last updated: 2026-12-08
   code):** seen breaking -> queued -> respawned 5 s later at its spot with the ORIGINAL id
   (0179FB19), standing, record reset, one pearl on the spot. The Great Jaw Lithium switch
   works with a real break. All of item 11 done.
+- **Tar Graphene icon fix IN 2.2.2 (Bon: "add it to 2.2.2"):** checked all 372 loaded item
+  types' `Thumbnail` paths against `Manifest_UFSFiles_Win64.txt`: Tar Graphene is the only
+  missing one. `ICON_FIXES` / `fixIcon` in main.lua: once a minute (after the scan-stride
+  gate, before the co-op client return), `StaticFindObject` the item; if its Thumbnail is
+  not already the placeholder, `LoadAsset` the current path ONCE (cached in `iconMissing`)
+  and, only if that fails and the placeholder loads, repoint it via
+  `Conv_SoftObjPathToSoftObjRef(MakeSoftObjectPath(...))`. Re-applied if the item data is
+  reloaded. In game: log "Tar Graphene icon: the game's own file is missing, using its
+  other crystal picture" 5 s after the mod loaded, and the item's path is the placeholder
+  (read back with `p_ithumb3.lua`). The inventory was not looked at after this (synthetic
+  keys stopped reaching the game); the same repoint showed the crystal in the inventory
+  this morning. Tests 144: section 23, 5 checks; removing the "only if missing" check or the
+  repoint each fails tests.
 - The icon change was in memory only, so it was gone after the reload (Bon's screenshot of
   white boxes again); the mod has no icon change.
 - **Collector Curio (SUB-5215): researched, NOT built (needs Bon's call).** Found 3 at
