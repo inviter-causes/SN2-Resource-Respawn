@@ -210,6 +210,10 @@ Last updated: 2026-12-08
   - **Recommendation given to Bon: no respawn feature for now.** Tell Fe1eNinamu24 to check
     the Collector nest; build something only if they still want it, then most likely
     "curios a Collector carried off go back where you left them", as a switch, off by default.
+  - **Reply posted by the agent on Bon's request** (8 Dec 9:58AM, end of Fe1eNinamu24's
+    thread): curios aren't lost when you leave, the Collector carries things off, curios
+    found at its nest in the Tar Lake, please check, say if you still want an option.
+    Waiting on their answer. Bogdanmed1993 (Axum) has not answered yet either.
 - **Game crashed 09:07** (`EXCEPTION_ACCESS_VIOLATION reading 0x70`, crash folder
   `UECC-Windows-35BC1429...`): caused by the agent's lab script `p_cls2.lua`, which read
   EVERY property of a data asset (`DA_ScannerStation_LongRange_ConstructData`) through
