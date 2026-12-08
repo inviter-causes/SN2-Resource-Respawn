@@ -44,7 +44,14 @@ Last updated: 2026-12-08
   several 4-6 s charges did nothing. Probably needs the upgraded (Feedback) Resonator.
   Both stay tested with simulated breaks only (plus Bon's own real test of the graphene
   deposits on 2026-12-05). Clam lithium (optional toggle offered to Fe1eNinamu24): no clam
-  location known, not looked for; still open.
+  location known, not looked for; still open. **Found later the same day (Exa search,
+  Subnautica 2 wiki "Great Jaw"):** the "giant clam" is the Great Jaw (files: Clamthulu),
+  the only one in the game, by the Cicada wreck ~300 m south of the lifepod. Checked in
+  game: `LAB.GO = { X = -345609, Y = 465921, Z = -5000 }` puts you right above it, and
+  15 `BP_ResourceDeposit_LithiumPearl_ClamthuluOnly_C` sit inside at Z -9558..-10526
+  (~100 m deep). Note: one of them reports ResourceId 00000000. The Tar Trek patch notes
+  say "Great Jaw resources respawn" natively; the game's DA has 600 s for it. Toggle not
+  built yet.
 - **Game folder now:** RR **2.2.2** (= repo, Verbose off, no Trace), saved menu timer
   **5 s** (Bon's choice), `ue4ss/Mods/RRLab` installed with `enabled.txt` (dev only:
   delete the folder once the game is closed). The game was left running in the unsaved
