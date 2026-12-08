@@ -2,7 +2,28 @@
 
 Last updated: 2026-12-08
 
-## 2.2.2 READY, NOT RELEASED (2026-12-08). Bon uploads it; the kit is `drafts-2.2.2.txt`
+## 2.2.2 LIVE on Nexus (2026-12-08). Tag `v2.2.2`
+
+- **Upload (8 Dec):** Bon asked the agent to fill every Nexus form and press nothing final;
+  Bon pressed each Save/Submit himself. Done: file "Resource Respawn 2.2.2" updates the
+  2.2.1 file (2.2.1 archived, so Vortex sees an update), Main + Primary, file description
+  and 4 changelog lines · mod version 2.2.2 · full description = NEXUS.txt · the 2.2.2
+  line put on top of the 2.2.1 sticky post · replies to Fe1eNinamu24 (Great Jaw switch, in
+  the Tar Trek thread; Scanner Station, in the 5 Nov thread). Checked on the live page:
+  version 2.2.2, sticky line and both replies there.
+- **Traps (new Nexus editor):** saving the file with "Update mod version to match this
+  file's version" ticked failed with "Failed to update mod version (403)", so set the
+  version by hand on the General step. "Import description" is not built yet ("coming
+  soon"): paste NEXUS.txt in View source (Ctrl+Shift+S; clipboard paste is instant),
+  then switch back before saving.
+- **Still open:** a real Scanner Station check (SUB-4514 stays in Review until someone
+  sees a respawned spot on a station) · answers from Bogdanmed1993, mrnewbieboob and
+  Fe1eNinamu24 (curios) · game was still running at release time, so `ue4ss/Mods/RRLab`
+  and the game copy of `config.lua` (Verbose on, Trace "lithiumpearl") are NOT cleaned up
+  yet: remove RRLab and copy the repo `config.lua` over once the game is closed (Bon keeps
+  the 5 s timer and GreatJawLithium=true in his saved settings).
+
+## 2.2.2 build notes (2026-12-08)
 
 - **Why:** Bogdanmed1993 (Nexus, 7 Dec 7:31PM) wrote "The Axum bacterial colony does not
   spawn". Bon asked (2026-12-08) to reply, then test in game and fix everything still open

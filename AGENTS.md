@@ -7,7 +7,7 @@
 
 ## repo นี้คืออะไร
 
-Mod **ResourceRespawn** ของ Subnautica 2 (UE4SS + Lua) — **ปล่อยจริงแล้ว v2.2.1**
+Mod **ResourceRespawn** ของ Subnautica 2 (UE4SS + Lua) — **ปล่อยจริงแล้ว v2.2.2**
 อยู่บน Nexus (mods/420) มีคนใช้จริง
 
 ## เริ่มงาน
