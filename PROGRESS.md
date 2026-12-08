@@ -174,9 +174,8 @@ Last updated: 2026-12-08
   `Conv_SoftObjPathToSoftObjRef(MakeSoftObjectPath(...))`. Re-applied if the item data is
   reloaded. In game: log "Tar Graphene icon: the game's own file is missing, using its
   other crystal picture" 5 s after the mod loaded, and the item's path is the placeholder
-  (read back with `p_ithumb3.lua`). The inventory was not looked at after this (synthetic
-  keys stopped reaching the game); the same repoint showed the crystal in the inventory
-  this morning. Tests 144: section 23, 5 checks; removing the "only if missing" check or the
+  (read back with `p_ithumb3.lua`). **Bon opened the inventory: Tar Graphene shows the
+  crystal (confirmed 2026-12-08).** Tests 144: section 23, 5 checks; removing the "only if missing" check or the
   repoint each fails tests.
 - The icon change was in memory only, so it was gone after the reload (Bon's screenshot of
   white boxes again); the mod has no icon change.
