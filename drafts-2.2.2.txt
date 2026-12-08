@@ -4,8 +4,8 @@ Bon อัปโหลดและโพสต์เอง (agent ไม่อ�
 ==============================================================================
 1) อัปโหลดไฟล์ (Files > Manage > "Update existing file" + "Archive existing file")
 ==============================================================================
-File:         ResourceRespawn-2.2.2.zip   (อยู่ใน repo root, 25,719 bytes)
-sha256:       567e62ecec375b4498bcb7a74eeea99aa10eed336aa1e0cadb9b55fc838fbc2c
+File:         ResourceRespawn-2.2.2.zip   (อยู่ใน repo root, 25,892 bytes)
+sha256:       5e108534f533ed57f0be195f1f366edaba01d18ea9cf86e771836ef17ea50f43
 File name:    Resource Respawn 2.2.2
 File version: 2.2.2          (ช่องนี้ตั้งเวอร์ชันของมอดเป็น 2.2.2 ไปด้วย)
 Category:     Main file, แทน "Resource Respawn 2.2.1"

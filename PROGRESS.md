@@ -141,6 +141,28 @@ Last updated: 2026-12-08
     power; a scripted one is not a fair test), and save/load (the record is saved, so a
     respawned spot should now also survive a reload as the game's own node; RR's spawned
     actor is not saved). Changelog and the reply draft say "not checked with a station".
+- **Save/load check PASSED (09:24-09:26):** lifepod Quartz node mined, respawned (original
+  id, record 0), Manual Save, Exit to menu, Continue SaveGame 12: exactly ONE Quartz node on
+  the spot, original id, record 0, breakable. So a respawned spot now survives save/load as
+  the game's own node (Nexus "known limitations" line updated). Note: loading a save through
+  `p_loadlocal.lua` (`LoadLocalGame`) on Tar Trek opened a survival-looking world with an
+  empty 5-slot toolbar; quit at once (nothing saved) and loaded through the menu instead
+  (Play Single Player > SaveGame 12 > Continue). **Don't use `LoadLocalGame` for saves.**
+- **Bug found by Bon's real twin-deposit break (09:29) and fixed:** the 3 Tar Graphene
+  Deposits came back INVISIBLE (`gathered=true` husks). Cause: the replacement got the
+  original id before the record was reset; a deposit reads the record while it finishes
+  spawning and came out a husk (the Quartz node did not care). The mod then replaced the
+  husks again (09:29:46), and that second round came out fine because the record was 0 by
+  then. **Fix:** `markStanding` BEFORE `FinishSpawningActor`, plus clearing the flag if a
+  replacement still comes out gathered. Re-test (record forced to 1, simulated break):
+  replacement standing on the first try, one spawn. Test in section 22 (mock: a deposit
+  that reads the record at spawn); the old order fails it. Tests 139. This bug only ever
+  existed in today's unreleased 2.2.2 code.
+- **Bon's twin break itself:** all three deposits of the cluster at A/B (-288114 / -288174 /
+  -288026) broke in one blast and all three were queued and respawned at their own spots
+  (the 2.2.1 twin fix works with a real break).
+- The icon change was in memory only, so it was gone after the reload (Bon's screenshot of
+  white boxes again); the mod has no icon change.
 - **Collector Curio (SUB-5215): researched, NOT built (needs Bon's call).** Found 3 at
   `TarLake_CollectorNest` (~115 m east of the goto point). Class `BP_CollectorCurio_C` <
   `BP_BasicReplicatedPhysicsActor_C` < Actor: a big physics ball, no gathered flag, not a

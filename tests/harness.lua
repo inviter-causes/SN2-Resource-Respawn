@@ -164,6 +164,11 @@ package.loaded["UEHelpers"] = {
             FinishSpawningActor = function(_, a)
                 bump("FinishSpawn")
                 spawned[#spawned + 1] = a
+                -- Like a Tar Graphene Deposit (seen 2026-12-08): it reads the game's record
+                -- while it finishes spawning and comes out a husk if its spot is marked mined.
+                if world.depositReadsRecord and world.gatherStates and a.ResourceId then
+                    if world.gatherStates[ridKey(a.ResourceId)] == 1 then a.bHasBeenGathered = true end
+                end
                 -- Like the game: the replacement now stands in the world, so the next
                 -- scan sees the spot occupied instead of empty.
                 world.nodes[#world.nodes + 1] = a
@@ -1323,6 +1328,27 @@ check("the game's record for that spot is standing again", world.gatherStates[ri
       tostring(world.gatherStates[ridKey(RID)]))
 check("other spots in the record are left alone", world.gatherStates["9,9,9,9"] == 1,
       tostring(world.gatherStates["9,9,9,9"]))
+
+-- A deposit that reads the record while spawning must not come out a husk (in game it
+-- did, then looped husk -> respawn -> husk).
+world.depositReadsRecord = true
+local DID = { A = 101, B = 102, C = 103, D = 104 }
+world.gatherStates[ridKey(DID)] = 0
+local d22 = addNode("BP_ResourceDeposit_TarGraphene", 2500, 0, 0, false)
+d22.ResourceId = { A = DID.A, B = DID.B, C = DID.C, D = DID.D }
+tick(2)
+removeNode(d22)
+world.gatherStates[ridKey(DID)] = 1
+tick(2)
+local s22 = spawnsAt(2500)
+CLOCK.t = CLOCK.t + 400
+tick(3)
+local dr22 = spawned[#spawned]
+check("a deposit that reads the record comes out standing, not as a husk",
+      dr22 and dr22.bHasBeenGathered == false, dr22 and tostring(dr22.bHasBeenGathered) or "nothing spawned")
+tick(4)
+check("and it is spawned once, no husk loop", spawnsAt(2500) - s22 == 1, (spawnsAt(2500) - s22) .. " spawns")
+world.depositReadsRecord = nil
 
 -- A loose piece restored in place keeps its id now, and its record is reset too.
 local PID = { A = 55, B = 66, C = 77, D = 88 }

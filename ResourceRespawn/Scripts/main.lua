@@ -660,13 +660,23 @@ local function spawnReplacement(e)
         end
         -- The original spot's id, set before the actor finishes spawning so the game files
         -- it under that spot and not under a fresh one (see markStanding).
+        -- The record goes back to standing FIRST: a deposit reads it while it finishes
+        -- spawning, and with the spot still marked mined it came out as an invisible
+        -- husk (Tar Graphene Deposits, seen in game 2026-12-08; a Quartz node did not
+        -- care). Then the replacement spun in a loop of husk -> respawn -> husk.
         if usableRid(e.rid) then
             pcall(function()
                 local g = a.ResourceId
                 g.A, g.B, g.C, g.D = e.rid.A, e.rid.B, e.rid.C, e.rid.D
             end)
+            markStanding(e.rid)
         end
         gs:FinishSpawningActor(a, xform, 0)
+        -- Belt and braces: a replacement must never stand there as a husk.
+        if try(rawGathered, a) == true then
+            pcall(function() a.bHasBeenGathered = false end)
+            pcall(function() a:OnRep_HasBeenGathered() end)
+        end
         spawned = a
     end)
 
