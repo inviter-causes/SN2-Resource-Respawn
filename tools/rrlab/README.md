@@ -75,9 +75,19 @@ by hand.
 | p_net | network settings of one sample actor per loaded resource class (`NetDormancy`, `bReplicates`, ...). All were 4 = DORM_Initial on 2026-12-06 |
 | p_snap / p_diff / p_watch2 | snapshot nearby spots, then show what changed / watch one id |
 | p_station | scanner stations in the world and the filter assets |
+| p_scan / p_cls | spawn a scanner station next to the player with filter `LAB.SCANF` and report what it lists / try loading the station classes (2026-12-08) |
+| p_gs / p_gsfix / p_gsset | the game's gather record (`ResourceInstanceGatherStates`) for the actor at `LAB.SPOT`: read it / give the actor id `LAB.WATCHID` and mark it standing / set that id to `LAB.GSVAL`. The 2.2.2 Scanner Station work |
+| p_thumbs / p_ithumb / p_ithumb2-4 / p_icon | item Thumbnail paths (all, or `LAB.ITEM`), trying soft pointer reads and repoints, and exporting a texture to PNG (`LAB.OUTDIR`, default `%TEMP%`). The 2.2.2 Tar Graphene icon work |
+| p_curio / p_curhook / p_curmove / p_coll | Collector Curio research: find curios (`LAB.FINDCLS`), log their dynamic-item handlers, move one in front of the player, list Collectors and nearby curios |
+| p_cult | Axum culture drops near the player, with their class chain |
+| p_funcs / p_dbank | functions on matching actors' classes (`LAB.FUNCF`) / text properties of an asset (`LAB.ASSET`) |
+| p_look2 | face the nearest standing resource of `LAB.AIMCLS` within 30 m |
 
 ## Known crashers (don't)
 
+- `Conv_SoftObjectReferenceToString` (and the other `Conv_Soft*`) on whatever properties an
+  actor happens to have: access violation, 2026-12-08 (`p_cls2`, not kept). Use them only on
+  a property you know is a soft pointer, like `UUWEItemType.Thumbnail`.
 - `SN2CheatManager` built by hand: `ContinueGame` crashes, `LoadGame` does nothing.
 - `UWEWorldPop2BlueprintFunctionLibrary:GetAllResources…Filtered` with soft class pointers
   from Lua: access violation.

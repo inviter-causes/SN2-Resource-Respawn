@@ -18,10 +18,13 @@ Last updated: 2026-12-08
   then switch back before saving.
 - **Still open:** a real Scanner Station check (SUB-4514 stays in Review until someone
   sees a respawned spot on a station) · answers from Bogdanmed1993, mrnewbieboob and
-  Fe1eNinamu24 (curios) · game was still running at release time, so `ue4ss/Mods/RRLab`
-  and the game copy of `config.lua` (Verbose on, Trace "lithiumpearl") are NOT cleaned up
-  yet: remove RRLab and copy the repo `config.lua` over once the game is closed (Bon keeps
-  the 5 s timer and GreatJawLithium=true in his saved settings).
+  Fe1eNinamu24 (curios).
+- **Game folder cleaned (8 Dec, after Bon closed the game):** `ue4ss/Mods/RRLab` deleted;
+  its 19 scripts that existed only there were saved to `tools/rrlab/scripts` first (listed
+  in its README; the crasher `p_cls2` and the one-line `p_cfg*`/`p_rr` were not kept). The
+  game copy of `config.lua` is the repo one again (Verbose off, Trace empty). The installed
+  `main.lua`/`lang.lua` match the repo (2.2.2). Bon's saved in-game settings were left as
+  they are (5 s timer, GreatJawLithium on).
 
 ## 2.2.2 build notes (2026-12-08)
 
