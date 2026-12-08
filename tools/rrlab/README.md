@@ -33,6 +33,13 @@ title screen ("Continue" with the Steam name) sometimes ignores clicks: press Sp
 from before Tar Trek show "Upgrade Save" instead of Load (it rewrites the save: don't, on
 Bon's saves). If TourBox Console or Razer take focus, run `tools/rrlab/fg.ps1` first.
 
+**Blacked-out screenshots (2026-12-09):** computer-use masks every window of an app that is
+not granted, even ones hidden behind the game (GRYPHLINK `games.exe`, HoYoPlay `hyp.exe`,
+Wuthering Waves `launcher_main.exe`, GachaBoo Scanner): a dark box over the game. Grant
+them in `request_access` (only to see through them); minimizing them did not help.
+The game itself is granted by its full exe path
+(`A:\SteamLibrary\...\Win64\Subnautica2-Win64-Shipping.exe`), not by name.
+
 **Tar Trek (2026-12-05):** `p_pickchar` finds no `WBP_CharacterSelectScreen_C` any more, so
 `boot.sh` stops at the Pioneer screen. Click **Confirm** by hand (computer-use) and go on.
 Don't send other `lab.sh` commands while `boot.sh` is still running, they overwrite each
@@ -90,6 +97,9 @@ by hand.
 | p_cult | Axum culture drops near the player, with their class chain |
 | p_funcs / p_dbank | functions on matching actors' classes (`LAB.FUNCF`) / text properties of an asset (`LAB.ASSET`) |
 | p_look2 | face the nearest standing resource of `LAB.AIMCLS` within 30 m |
+| p_crusher | find crusher classes / spawn `LAB.CRUSHCLS` next to the player (`BP_ResourceCrusher_C` works with no base and no power: a curio crushes in 3 s) / list crushers |
+| p_crush | curio proxies near the player: armed flag, curio on the spot, whether the manager knows the proxy's own id and RR's refill id; `feed` puts the curio of proxy `LAB.CURIDX` into the crusher's `CrushCollisionBox` |
+| p_tow | tow a curio the way a player takes one to base: `pick`, then `hop` (player + curio 50 m at a time), `ids`, `feed` (nearest crusher) |
 
 ## Known crashers (don't)
 
@@ -99,6 +109,10 @@ by hand.
 - `Conv_SoftObjectReferenceToString` (and the other `Conv_Soft*`) on whatever properties an
   actor happens to have: access violation, 2026-12-08 (`p_cls2`, not kept). Use them only on
   a property you know is a soft pointer, like `UUWEItemType.Thumbnail`.
+- Calling `SN2ResourceCrusher` functions from Lua (`IsPowered`, `IsCrushing`,
+  `GetCrusherState`, `GetCrushProgress`, `GetCrushTimeRemaining`): access violation in UE4SS,
+  2026-12-09 00:32. Read its properties instead (`CrushElapsedTime`, `CrushDuration`,
+  `ActiveCrushableData`, `OutputItemsProduced`).
 - `SN2CheatManager` built by hand: `ContinueGame` crashes, `LoadGame` does nothing.
 - `UWEWorldPop2BlueprintFunctionLibrary:GetAllResources…Filtered` with soft class pointers
   from Lua: access violation.

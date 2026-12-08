@@ -1,22 +1,25 @@
 # Progress / Handoff
 
-Last updated: 2026-12-08 (evening, before a context compaction)
+Last updated: 2026-12-09 (curio + real Resource Crusher test)
 
 ## Where things stand (read this first)
 
 - **Live:** v2.3.0 on Nexus mods/420 (tag `v2.3.0`, commit b1138c0). Repo, game install and
   Nexus file are the same build (zip 31,258 bytes, sha256 98f72914...).
-- **Nexus:** every comment is answered. Waiting on Fe1eNinamu24 (to try 2.3.0: lag + curio
-  switch) and mrnewbieboob (Tar Graphene). Bogdanmed1993's Axum report is closed ("now
-  everything works").
-- **Open, not verified:** Collector Curio with a real Resource Crusher, a manual save +
-  reload of a refilled curio, curio in co-op. Loose level-placed curios
+- **Nexus:** Fe1eNinamu24 (8 Dec 2:44PM) tried 2.3.0: asked where the "Wet Pits" are and
+  said crushed curios only came back on a reload. Tested 9 Dec (below): not an RR bug, they
+  were loose curios, which the game itself restores on reload. Reply drafted, NOT posted
+  yet (Bon's call). Waiting on mrnewbieboob (Tar Graphene). Bogdanmed1993 closed.
+- **Open, not verified:** curio in co-op. (Real Resource Crusher and a manual save + reload
+  of refilled curios: verified 2026-12-09.) Loose level-placed curios
   (`BP_CollectorCurio_C_UAID_...`) are not covered by design (no home spot at runtime).
   Rebar Clump was never found in the world.
 - **Game PC state:** game closed; RR 2.3.0 installed; RRLab removed; config.lua = repo
   (Verbose/Profile off); Bon's saved menu settings as he had them (timer 5 s, Great Jaw on,
-  Collector Curio off). Saves untouched; backups in `%LOCALAPPDATA%/Subnautica2/Saved/`
-  `SaveGames_backup_2026-12-08_preRRtest` and `..._preLagCurio`.
+  Collector Curio off). savegame_12 restored from backup after the 9 Dec test (the game
+  left `savegame_12_1.bak`, a copy of the same file); backups in
+  `%LOCALAPPDATA%/Subnautica2/Saved/` `SaveGames_backup_2026-12-08_preRRtest`,
+  `..._preLagCurio`, `SaveGames_backup_2026-12-09_preCrusher`.
 - **Trussel:** all RR cards for this work are Done (SUB-5245/5246/4514/5250/5215/5252).
 - **How releases go now:** the agent builds, tests (`tests/run.py`, 173), checks in game,
   writes `drafts-X.Y.Z.txt`; on Bon's word it fills the Nexus forms in Chrome and stops
@@ -24,6 +27,36 @@ Last updated: 2026-12-08 (evening, before a context compaction)
   delete the drafts. Bon prefers fewer, bundled releases.
 - **In-game testing:** `tools/rrlab/README.md` (install, `lab.sh`, scripts, crashers, how to
   get into a save, `fg.ps1` for focus thieves). Test world = savegame_12 (Creative).
+
+## Curio vs a real Resource Crusher (2026-12-09, no code change)
+
+- **Why:** Fe1eNinamu24 (8 Dec 2:44PM, 5 s timer): "only the nest and Wet Pits curios, not
+  the loose ones? Where are the Wet Pits?" and crushed curios came back only after a game
+  reload, not while waiting at the spot. Bon: "Test in game".
+- **How:** savegame_12 (Creative). `BP_ResourceCrusher_C` spawned from Lua next to the curio
+  (no base or power needed; a curio crushes in 3 s, 7-15 items). Curios put into its
+  `CrushCollisionBox` (`p_crush feed`); a long tow simulated with `p_tow` (player + curio
+  50 m at a time, 800 m).
+- **Results (RR 2.3.0, Collector Curio on, 5 s):**
+  - Nest curio crushed: back on its spot in ~5 s. The refill crushed again: back again.
+  - Curio towed 800 m: when the nest streamed out, the curio was filed under its proxy's
+    own id (saved + active). Crushed there: the record was dropped at once. Back at the
+    nest RR refilled the spot within 6 s. (So the "stale record" guess in the first draft
+    of the reply was wrong.)
+  - Wet Pits curio crushed: back in 5 s, rolled ~4 m down the slope.
+  - **Loose curio** (`..._UAID_...`) crushed: gone, also after leaving and coming back;
+    after a Manual Save + reload **the game put it back by itself**. That is what
+    Fe1eNinamu24 saw: loose curios are not RR's, and the game restores them on reload.
+  - Save + reload: all RR refills survived, one per spot, no duplicates. At the Wet Pits
+    the refill and one of the game's own curios rolled ~40 m down the slope after the
+    reload; RR then leaves the spot alone (its curio exists), by design.
+- **"Wet Pits"** is only the game's internal location name (`Sargas_WetPits`, Tar Graphene
+  deposits in the Tar Delta, ~1 km from the Collector nest): players never see it, so
+  the menu/NEXUS text should not use it next time something ships.
+- **Traps:** calling SN2ResourceCrusher functions from Lua crashed the game (00:32; save
+  untouched). Screenshots blacked out by hidden launcher windows (see tools/rrlab/README).
+- **Possible follow-up (not asked):** loose curios could come back without a reload; the
+  game already restores them, so RR would only make it sooner. Bon decides.
 
 ## 2.3.0 LIVE on Nexus (2026-12-08). Tag `v2.3.0`
 
